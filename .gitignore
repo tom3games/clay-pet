@@ -1,0 +1,9 @@
+node_modules
+.DS_Store
+shots/
+BRIEF.md
+PROGRESS.md
+TECH.md
+VERIFY.md
+VERIFY.raw.txt
+tools/dbg*.mjs
