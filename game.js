@@ -350,14 +350,16 @@ let curId = null, saving = Promise.resolve(), voicesNow = []
 function say(c, mood, vol) { const i = creatures.indexOf(c); if (i >= 0 && voicesNow[i] && cry(voicesNow[i], mood, vol)) c.puff = 1 }
 const allVoices = () => Store.list().flatMap(m => m.voices)
 const NAME = { ja: [['もち', 'ぷに', 'こね', 'ぽて', 'むぎ', 'だま', 'ぺた', 'ころ', 'ふに', 'どろ', 'もこ', 'べこ', 'ねり', 'まめ'], ['お', 'すけ', 'まる', 'たろう', 'りん', 'ぞう', 'っち', 'みん', 'のしん', 'ぽん']], en: [['Mochi', 'Puni', 'Kone', 'Pote', 'Mugi', 'Dama', 'Peta', 'Koro', 'Funi', 'Doro', 'Moko', 'Beko', 'Neri', 'Mame'], ['o', 'suke', 'maru', 'taro', 'rin', 'zo', 'chi', 'min', 'noshin', 'pon']], ko: [['모찌', '푸니', '코네', '포테', '무기', '다마', '페타', '코로', '후니', '도로', '모코', '베코', '네리', '마메'], ['오', '스케', '마루', '타로', '린', '조', '치', '밍', '노신', '퐁']] }
-const nameOf = m => m.call || NAME[lang][0][m.nm[0]] + NAME[lang][1][m.nm[1]]
+// たまに付く特別な名前（nm の1つ目が -1）
+const RARE = { ja: ['たまきん', 'でかちち'], en: ['Tamakin', 'Dekachichi'], ko: ['타마킨', '데카치치'] }
+const nameOf = m => m.call || (m.nm[0] < 0 ? RARE[lang][m.nm[1]] : '') || NAME[lang][0][m.nm[0]] + NAME[lang][1][m.nm[1]]
 // 生まれた時に自動で残す。同じ形のまま動かし直した子は増やさない（声も同じ）
 function remember(built) {
   const body = Store.pack(clay), h = Store.hash(body), old = Store.list().find(m => m.hash === h)
   if (old) { curId = old.id; voicesNow = old.voices; return }
   const seed = (Math.random() * 4294967296) >>> 0, taken = allVoices(); voicesNow = []
   built.forEach((b, i) => { const v = makeVoice((seed + i * 7919) >>> 0, b.data.vol, taken); taken.push(v); voicesNow.push(v) })
-  const used = new Set(Store.list().map(m => m.nm.join())); let nm, k = 0; do { nm = [Math.floor(Math.random() * 14), Math.floor(Math.random() * 10)] } while (used.has(nm.join()) && ++k < 60)
+  const used = new Set(Store.list().map(m => m.nm.join())); let nm, k = 0; do { nm = Math.random() < 0.16 ? [-1, Math.floor(Math.random() * 2)] : [Math.floor(Math.random() * 14), Math.floor(Math.random() * 10)] } while (used.has(nm.join()) && ++k < 60)
   const m = { hash: h, at: Date.now(), seed, nm, call: '', voices: voicesNow, legs: built[0].data.nLeg, scene: KINDS[seed % 4], img: shoot(built[0].data) }
   saving = Store.add(m, body).then(x => { curId = x.id; bookButtons() })
 }
