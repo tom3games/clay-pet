@@ -7,6 +7,7 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v
 const lerp = (a, b, t) => a + (b - a) * t
 const wrapPi = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a }
 let seedState = 1
+export const seedLife = n => { seedState = n >>> 0 }
 const rnd = () => { seedState = (seedState * 1664525 + 1013904223) >>> 0; return seedState / 4294967296 }
 
 // ---- 目 ----
@@ -107,6 +108,8 @@ export class Creature {
     this.eyes = []; this._to = new THREE.Vector3()
     { let m = 1e9; for (const v of this.bodyIdx) m = Math.min(m, P[v * 3 + 1]); this.clr = Math.max(0, m - d.floor) }
     this.cam = new THREE.Vector3(0, 1.5, 6)
+    // 遊び場で使う物: 動ける半径・行き先の指示・足をばたつかせる・鳴いた時のふくらみ
+    this.bound = 0; this.ctl = null; this.ride = false; this.puff = 0
   }
   attachEyes(eyeObjs, eyeSpecs) {
     const P = this.P, si = this.built.skin.si, sw = this.built.skin.sw, nv = this.built.nv
@@ -149,6 +152,14 @@ export class Creature {
       this.stand = t < T3 ? 0 : clamp((t - T3) / (T4 - T3), 0, 1)
       if (t > T3) this.yawT = this._yawToFace(toCam)
       if (t > T5 + (d.mode === 'roll' ? 0.5 : 0)) { this.state = 'alive'; this.stT = 0; this.stand = 1; this.idle = 1.2; this.light = 1; this.onEvent('alive', 1) }
+      return
+    }
+    if (this.state === 'sleep') { this.stand += (0.12 - this.stand) * Math.min(1, dt * 2); return }
+    if (this.state === 'alive' && this.ctl) {
+      this.stand = Math.min(1, this.stand + dt * 1.2); const k = this.ctl
+      if (k.goal) { const dx = k.goal.x - bx, dz = k.goal.z - bz, dist = Math.hypot(dx, dz); if (dist > (k.near || 0.2)) { this.yawT = this._yawToFace(Math.atan2(dx, dz)); this.vT = this.vmax * (k.mul || 1) * clamp(dist * 1.4, 0.45, 1) } }
+      else if (k.face === 'cam') this.yawT = this._yawToFace(toCam)
+      else if (k.face != null) this.yawT = this._yawToFace(k.face)
       return
     }
     if (this.state === 'alive') {
@@ -195,8 +206,9 @@ export class Creature {
     const dx = Math.sin(a), dz = Math.cos(a)
     this.px += dx * this.v * dt; this.pz += dz * this.v * dt
     const bx = d.B.x + this.px, bz = d.B.z + this.pz, lim = 1.75 - d.Rb * 0.4
-    if (Math.abs(bx) > lim) { this.px -= (Math.abs(bx) - lim) * Math.sign(bx) }
-    if (Math.abs(bz) > lim) { this.pz -= (Math.abs(bz) - lim) * Math.sign(bz) }
+    if (this.bound) { const q = Math.hypot(bx, bz); if (q > this.bound) { this.px -= bx * (1 - this.bound / q); this.pz -= bz * (1 - this.bound / q) } }
+    else if (Math.abs(bx) > lim) { this.px -= (Math.abs(bx) - lim) * Math.sign(bx) }
+    if (!this.bound && Math.abs(bz) > lim) { this.pz -= (Math.abs(bz) - lim) * Math.sign(bz) }
     this.head = a
     if (d.mode === 'hop') this.hopT += dt * (this.state === 'alive' ? 1 : 0.2)
     // 転がる
@@ -303,6 +315,7 @@ export class Creature {
     let sxz = 1, sy = 1
     if (mode === 'crawl') { const w = Math.sin(this.t * 3.2); sy = 1 - 0.07 * w; sxz = 1 + 0.035 * w }
     if (mode === 'hop') { const s = Math.sin(this.hopT * 2.2); sy = 1 + 0.08 * s; sxz = 1 - 0.04 * s }
+    if (this.puff > 0) { this.puff = Math.max(0, this.puff - dt * 2.2); const w = Math.sin(this.puff * 9) * 0.13 * this.puff; sy *= 1 + w; sxz *= 1 - w * 0.6 }
     bones[1].scale.set(sxz * sq, sy / sq, sxz * sq)
     this.wq[0].copy(Q); this.wq[1].copy(Q); this.wp[0].copy(rp); this.wp[1].copy(rp)
     // 足と枝
@@ -340,7 +353,7 @@ export class Creature {
     const swingers = this.legs.filter(l => !l.planted).length
     let planted = 0
     const mv = new THREE.Vector3(Math.sin(this.head ?? 0), 0, Math.cos(this.head ?? 0))
-    const flail = this.state === 'fall' || this.state === 'recover' && this.stT < 0.8
+    const flail = this.ride || this.state === 'fall' || this.state === 'recover' && this.stT < 0.8
     const dup = this.state === 'birth' && this.birthT < 3.1
     // 足の「家」: いまの体の向きでの本来の足の位置
     const tmp = new THREE.Vector3(), home = new THREE.Vector3(), tgt = new THREE.Vector3(), pole = new THREE.Vector3()
@@ -370,7 +383,7 @@ export class Creature {
         // 空を蹴る
         const s = this.t * 7 + l.ord * 1.7
         tgt.copy(l.c.foot).sub(B); tgt.y += 0.3 + 0.2 * Math.sin(s); tgt.x += 0.15 * Math.cos(s) * (l.c.rx > 0 ? 1 : -1); tgt.add(B)
-        l.F.copy(tgt); l.planted = false; l.fl = true
+        toWorld(tgt, l.F); l.planted = false; l.fl = true
       } else if (!l.planted) {
         if (l.fl) { l.fl = false; l.from.copy(l.F); l.to.copy(l.home); l.sw = 0; l.dur = 0.35 }
         l.sw += dt / l.dur
@@ -457,6 +470,7 @@ export class Creature {
       const u = e.g.userData
       let openT = 1
       if (this.state === 'birth') { const t = this.stT; openT = t < 1.6 ? 0 : t < 2.6 ? 0 : clamp((t - 2.6) / 0.5, 0, 1) }
+      if (this.state === 'sleep') openT = 0
       e.open += (openT - e.open) * Math.min(1, dt * 10)
       u.nextBlink -= dt; let blink = 0; if (u.nextBlink < 0) { u.blink = 0.14; u.nextBlink = 1.5 + rnd() * 4 }
       if (u.blink > 0) { u.blink -= dt; blink = Math.sin(clamp(u.blink / 0.14, 0, 1) * Math.PI) }

@@ -1,7 +1,10 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=1'
-import { rigClay, labelComponents } from './rig.js?v=1'
-import { Creature, makeEye, poseEye } from './life.js?v=1'
+import { Clay, makeClayMaterial, L } from './clay.js?v=3'
+import { rigClay, labelComponents } from './rig.js?v=3'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=3'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=3'
+import { World, Pet, KINDS, R as PARK_R } from './world.js?v=3'
+import * as Store from './store.js?v=3'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -9,8 +12,9 @@ const isTouch = matchMedia('(pointer:coarse)').matches
 const N_GRID = Number(qs.get('n')) || (isTouch ? 64 : 72)
 
 // ---- 音 ----
-Snd.def({ plop: ['snd/plop1.mp3', 'snd/plop2.mp3'], sq: ['snd/sq1.mp3', 'snd/sq2.mp3', 'snd/sq3.mp3', 'snd/sq4.mp3'], slump: ['snd/slump1.mp3', 'snd/slump2.mp3'], splat: ['snd/splat1.mp3', 'snd/splat2.mp3'], ding: 'snd/ding.mp3', ding2: 'snd/ding2.mp3', crack: 'snd/crack.mp3' })
+Snd.def({ plop: ['snd/plop1.mp3', 'snd/plop2.mp3'], sq: ['snd/sq1.mp3', 'snd/sq2.mp3', 'snd/sq3.mp3', 'snd/sq4.mp3'], slump: ['snd/slump1.mp3', 'snd/slump2.mp3'], splat: ['snd/splat1.mp3', 'snd/splat2.mp3'], ding: 'snd/ding.mp3', ding2: 'snd/ding2.mp3', crack: 'snd/crack.mp3', snore: 'snd/snore.mp3', voices: Array.from({ length: BASES }, (_, i) => voiceUrl(i)) })
 let muted = (() => { try { return localStorage.getItem('cp_mute') === '1' } catch (e) { return false } })(); Snd.muted = muted
+if (!qs.get('shot')) seedLife(Date.now() ^ (Math.random() * 1e9))
 const sfx = (n, o) => { try { Snd.play(n, o) } catch (e) {} }
 
 // ---- 描画の土台 ----
@@ -50,15 +54,15 @@ function applyCamera() {
   camera.lookAt(cam.tx, cam.ty, cam.tz)
 }
 // 題名の画面では、生き物を題名の下（横長なら右）へずらして映す
-function frameTitle(w = innerWidth, h = innerHeight) { const alive = document.body.dataset.alive === '1'; if ($('vTitle').hidden && alive) camera.setViewOffset(w, h, 0, h * (w > h ? 0.08 : 0.13), w, h); else if ($('vTitle').hidden) camera.clearViewOffset(); else if (w > h) camera.setViewOffset(w, h, -w * 0.2, -h * 0.06, w, h); else camera.setViewOffset(w, h, 0, h * 0.04, w, h) }
+function frameTitle(w = innerWidth, h = innerHeight) { if (mode === 'park') return camera.setViewOffset(w, h, 0, h * 0.02, w, h); const alive = document.body.dataset.alive === '1'; if ($('vTitle').hidden && alive) camera.setViewOffset(w, h, 0, h * (w > h ? 0.08 : 0.13), w, h); else if ($('vTitle').hidden) camera.clearViewOffset(); else if (w > h) camera.setViewOffset(w, h, -w * 0.2, -h * 0.06, w, h); else camera.setViewOffset(w, h, 0, h * 0.04, w, h) }
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix()
   frameTitle(w, h)
   $('cutsvg').setAttribute('viewBox', `0 0 ${w} ${h}`)
 }
+let mode = 'edit'   // edit | birth（生きている間も） | book（図鑑） | park（図鑑の子が遊んでいる所）
 addEventListener('resize', resize); resize()
 
-let mode = 'edit'   // edit | birth（生きている間も）
 let stroke = null, orbit = null, pinch = null
 // ---- 道具の表 ----
 const SVG = {
@@ -72,6 +76,8 @@ const SVG = {
   paint: '<path d="M12 3.500c4 5 6.200 8 6.200 11A6.200 6.200 0 0 1 5.800 14.500c0-3 2.200-6 6.200-11z"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
   undo: '<path d="M9 7 4.500 11.500 9 16"/><path d="M5 11.500h8.500a5.500 5.500 0 0 1 0 11H11" transform="translate(0 -4.500)"/>',
+  shelf: '<path d="M3.500 19.500h17M3.500 10.500h17"/><path d="M6 10.500c-.5-3 .5-5 2.200-5s2.700 2 2.200 5M13 10.500c0-2 .8-3.200 2.200-3.200s2.300 1.200 2.300 3.200M7 19.500c0-2.800 1.200-4.500 3-4.500s3 1.700 3 4.500"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>', backto: '<path d="M14.500 5 8 12l6.500 7"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500"/>',
   snd: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',
   sndoff: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>',
 }
@@ -83,15 +89,15 @@ const PAL = ['#de9a76', '#f1e6d2', '#e9a9a0', '#a8c3a0', '#8fb4cf', '#e6c15a', '
 let tool = 'pull', sizeIdx = 1, color = [222, 154, 118]
 // ---- 言葉 ----
 const TXT = {
-  ja: { s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', lang: 'EN', undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
-  en: { s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', lang: '日本語', undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Smooth', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye'] },
+  ja: { s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, lang: 'EN', undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
+  en: { s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, lang: '日本語', undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Smooth', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye'] },
 }
 let lang = (() => { try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en')
 if (!TXT[lang]) lang = 'ja'
 function applyLang() {
   const T = TXT[lang]; document.documentElement.lang = lang; document.title = T.title
-  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bLang', 'lang']]) $(id).textContent = T[k]
-  for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd']]) $(id).setAttribute('aria-label', T[k])
+  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bBook0', 'book'], ['bkT', 'book'], ['byeY', 'byeY'], ['byeN', 'byeN'], ['bLang', 'lang']]) $(id).textContent = T[k]
+  for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd'], ['bShelf', 'book'], ['pkBack', 'book'], ['pkSnd', 'snd'], ['pkDel', 'del'], ['pkName', 'name'], ['bkX', 'close']]) $(id).setAttribute('aria-label', T[k])
   document.querySelectorAll('#tools button').forEach((b, i) => { b.querySelector('span').textContent = T.tools[i]; b.setAttribute('aria-label', T.tools[i]) })
 }
 $('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('cp_lang', lang) } catch (e) {} applyLang() }
@@ -99,7 +105,8 @@ const svgi = k => `<svg viewBox="0 0 24 24">${SVG[k]}</svg>`
 $('tools').innerHTML = TOOLS.map(t => `<button data-t="${t[0]}" aria-label="${t[1]}">${svgi(t[0])}<span>${t[1]}</span></button>`).join('')
 $('pal').innerHTML = PAL.map((c, i) => `<button data-c="${i}" style="background:${c}" aria-label="色${i + 1}"></button>`).join('')
 $('bUndo').innerHTML = svgi('undo')
-function setSndIcon() { $('bSnd').innerHTML = svgi(muted ? 'sndoff' : 'snd') }
+function setSndIcon() { $('pkSnd').innerHTML = $('bSnd').innerHTML = svgi(muted ? 'sndoff' : 'snd') }
+$('bShelf').innerHTML = svgi('shelf'); $('pkBack').innerHTML = svgi('backto'); $('bkX').innerHTML = svgi('x'); $('pkDel').innerHTML = svgi('bin')
 setSndIcon(); applyLang()
 function setTool(t) {
   tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t))
@@ -113,7 +120,7 @@ function setColor(i) {
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && mode === 'edit') { Snd.init(); setTool(b.dataset.t) } })
 $('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Snd.init(); setColor(+b.dataset.c) } })
 $('bSize').onclick = () => { sizeIdx = (sizeIdx + 1) % 3; setSizeIcon() }
-$('bSnd').onclick = () => { muted = !muted; Snd.init(); Snd.setMute(muted); try { localStorage.setItem('cp_mute', muted ? '1' : '0') } catch (e) {} setSndIcon() }
+$('pkSnd').onclick = $('bSnd').onclick = () => { muted = !muted; Snd.init(); Snd.setMute(muted); try { localStorage.setItem('cp_mute', muted ? '1' : '0') } catch (e) {} setSndIcon() }
 $('bUndo').onclick = () => { if (mode !== 'edit') return; if (clay.popUndo()) { rebuildEyes(); sfx('slump', { vol: 0.5, rate: 1.2 }); updateUndo() } }
 function updateUndo() { $('bUndo').disabled = clay.undo.length === 0 }
 setColor(0); setTool('pull')
@@ -144,6 +151,7 @@ canvas.addEventListener('pointerdown', e => {
   canvas.setPointerCapture(e.pointerId); Snd.init(); if (!Snd.loops.bgm) Snd.loop('bgm', 'snd/bgm.mp3', 0.1, 1.5)
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY })
   $('hint').style.opacity = 0
+  if (document.activeElement === $('pkName')) $('pkName').blur()
   if (ptrs.size >= 2) { cancelStroke(); orbit = null; startPinch(); return }
   if (mode !== 'edit') { orbit = { id: e.pointerId, yaw: cam.yaw, pitch: cam.pitch, x: e.clientX, y: e.clientY }; return }
   const hit = clay.pick(rayAt(e.clientX, e.clientY).origin.clone(), rayAt(e.clientX, e.clientY).direction.clone())
@@ -161,18 +169,20 @@ canvas.addEventListener('pointermove', e => {
 })
 const up = e => {
   if (!ptrs.has(e.pointerId)) return
+  const pt = ptrs.get(e.pointerId), tapped = mode !== 'edit' && !pinch && e.type === 'pointerup' && Math.hypot(e.clientX - pt.x0, e.clientY - pt.y0) < 10
   ptrs.delete(e.pointerId)
+  if (tapped) tap(e.clientX, e.clientY)
   if (ptrs.size < 2) pinch = null
   if (orbit && orbit.id === e.pointerId) orbit = null
   if (stroke && stroke.id === e.pointerId) endStroke(false)
 }
 canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up)
-canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(3.5, Math.min(14, cam.dist * (1 + e.deltaY * 0.0012))) }, { passive: false })
+canvas.addEventListener('wheel', e => { e.preventDefault(); cam.dist = Math.max(3.5, Math.min(mode === 'park' ? 20 : 14, cam.dist * (1 + e.deltaY * 0.0012))) }, { passive: false })
 function startPinch() { const a = [...ptrs.values()]; pinch = { d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), ang: Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x), dist: cam.dist, yaw: cam.yaw } }
 function updatePinch() {
   if (!pinch) return startPinch()
   const a = [...ptrs.values()], d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), ang = Math.atan2(a[1].y - a[0].y, a[1].x - a[0].x)
-  cam.dist = Math.max(3.5, Math.min(14, pinch.dist * pinch.d / Math.max(10, d))); cam.yaw = pinch.yaw - wrap(ang - pinch.ang) * 1.0
+  cam.dist = Math.max(3.5, Math.min(mode === 'park' ? 20 : 14, pinch.dist * pinch.d / Math.max(10, d))); cam.yaw = pinch.yaw - wrap(ang - pinch.ang) * 1.0
 }
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a }
 for (const n of ['gesturestart', 'gesturechange', 'gestureend']) addEventListener(n, e => e.preventDefault(), { passive: false })
@@ -274,8 +284,10 @@ function birth() {
   cancelStroke()
   const t0 = performance.now()
   const out = rigClay(clay, {})
+  if (!out.creatures.length) return null
+  remember(out.creatures)
   creatures = out.creatures.map(b => {
-    const c = new Creature(b, makeClayMaterial(), { onEvent: onCreatureEvent })
+    const c = new Creature(b, makeClayMaterial(), { onEvent: (t, k) => onCreatureEvent(t, k, c) })
     scene.add(c.group)
     const specs = b.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r }))
     c.attachEyes(specs.map(sp => makeEye(sp.r)), specs)
@@ -285,21 +297,23 @@ function birth() {
   document.body.dataset.alive = '1'; frameTitle()
   mode = 'birth'; birthInfo = { rigMs: performance.now() - t0, comps: out.components, dropped: out.dropped }
   clay.group.visible = false; for (const g of eyeObjs) g.visible = false
+  $('bShelf').hidden = true
   $('tools').hidden = true; $('go').hidden = true; $('pal').hidden = true; $('top').style.display = 'none'; $('post').hidden = true
   sfx('slump', { vol: 0.7, rate: 0.7 })
   cam.goal = { dist: Math.max(5.6, cam.dist * 0.9), pitch: 0.42 }
   return creatures
 }
 function back() {
-  for (const c of creatures) { scene.remove(c.group); c.mesh.geometry.dispose() } creatures = []
+  for (const c of creatures) { scene.remove(c.group); c.mesh.geometry.dispose(); c.skeleton.dispose() } creatures = []
   document.body.dataset.alive = ''; frameTitle()
   mode = 'edit'; clay.group.visible = true; for (const g of eyeObjs) g.visible = true
-  $('tools').hidden = false; $('go').hidden = false; $('top').style.display = ''; $('post').hidden = true; setTool(tool)
+  $('tools').hidden = false; $('go').hidden = false; $('top').style.display = ''; $('post').hidden = true; setTool(tool); bookButtons()
   exposure(1)
 }
 $('go').onclick = () => { Snd.init(); birth() }
 $('bAgain').onclick = () => { Snd.init(); back() }
-function onCreatureEvent(type, k) {
+function onCreatureEvent(type, k, c) {
+  if (mode === 'birth' && c) { if (type === 'alive') say(c, 'happy'); else if (type === 'fall') say(c, 'yelp') }
   if (type === 'step') sfx('plop', { vol: 0.12 + 0.12 * k, rate: 0.7 + Math.random() * 0.2, jitter: 0.1 })
   else if (type === 'fall') { sfx('splat', { vol: 0.8, rate: 0.85 }); sfx('slump', { vol: 0.5, rate: 0.9, delay: 0.1 }) }
   else if (type === 'getup') sfx('sq', { vol: 0.45, rate: 0.8 })
@@ -307,6 +321,124 @@ function onCreatureEvent(type, k) {
 }
 function exposure(l) { renderer.toneMappingExposure = 0.28 + 0.72 * l; key.intensity = 2.4 * (0.15 + 0.85 * l); hemi.intensity = 1.6 * (0.2 + 0.8 * l); fill.intensity = 0.5 * l }
 let lastPhase = ''
+
+// ---- 図鑑 ----
+const PALBG = new THREE.Color('#efe5d6')
+let curId = null, saving = Promise.resolve(), voicesNow = []
+function say(c, mood, vol) { const i = creatures.indexOf(c); if (i >= 0 && voicesNow[i] && cry(voicesNow[i], mood, vol)) c.puff = 1 }
+const allVoices = () => Store.list().flatMap(m => m.voices)
+const NAME = { ja: [['もち', 'ぷに', 'こね', 'ぽて', 'むぎ', 'だま', 'ぺた', 'ころ', 'ふに', 'どろ', 'もこ', 'べこ', 'ねり', 'まめ'], ['お', 'すけ', 'まる', 'たろう', 'りん', 'ぞう', 'っち', 'みん', 'のしん', 'ぽん']], en: [['Mochi', 'Puni', 'Kone', 'Pote', 'Mugi', 'Dama', 'Peta', 'Koro', 'Funi', 'Doro', 'Moko', 'Beko', 'Neri', 'Mame'], ['o', 'suke', 'maru', 'taro', 'rin', 'zo', 'chi', 'min', 'noshin', 'pon']] }
+const nameOf = m => m.call || NAME[lang][0][m.nm[0]] + NAME[lang][1][m.nm[1]]
+// 生まれた時に自動で残す。同じ形のまま動かし直した子は増やさない（声も同じ）
+function remember(built) {
+  const body = Store.pack(clay), h = Store.hash(body), old = Store.list().find(m => m.hash === h)
+  if (old) { curId = old.id; voicesNow = old.voices; return }
+  const seed = (Math.random() * 4294967296) >>> 0, taken = allVoices(); voicesNow = []
+  built.forEach((b, i) => { const v = makeVoice((seed + i * 7919) >>> 0, b.data.vol, taken); taken.push(v); voicesNow.push(v) })
+  const used = new Set(Store.list().map(m => m.nm.join())); let nm, k = 0; do { nm = [Math.floor(Math.random() * 14), Math.floor(Math.random() * 10)] } while (used.has(nm.join()) && ++k < 60)
+  const m = { hash: h, at: Date.now(), seed, nm, call: '', voices: voicesNow, legs: built[0].data.nLeg, scene: KINDS[seed % 4], img: shoot(built[0].data) }
+  saving = Store.add(m, body).then(x => { curId = x.id; bookButtons() })
+}
+// 棚に置く写真: 生き物の前から、棚の壁と同じ色の背景で撮る
+function shoot(d) {
+  const hide = [table, rim, floorMat, ring], vis = hide.map(o => o.visible), bg = scene.background, fog = scene.fog, w = innerWidth, h = innerHeight
+  const box = new THREE.Box3().setFromObject(clay.group), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3())
+  hide.forEach(o => { o.visible = false }); scene.background = PALBG; scene.fog = null; rebuildEyes()
+  const a = Math.atan2(d.fwd.x, d.fwd.z) + 0.45, r = Math.max(s.y, Math.hypot(s.x, s.z) * 0.92) * 0.56, pc = new THREE.PerspectiveCamera(26, 1, 0.1, 60), D = r / Math.tan(13 * Math.PI / 180) + s.z * 0.25
+  pc.position.set(c.x + Math.sin(a) * Math.cos(0.2) * D, c.y + Math.sin(0.2) * D, c.z + Math.cos(a) * Math.cos(0.2) * D); pc.lookAt(c)
+  for (const g of eyeObjs) { g.updateWorldMatrix(true, false); const q = new THREE.Quaternion(); g.getWorldQuaternion(q); const wp = g.getWorldPosition(new THREE.Vector3()); poseEye(g, 1, pc.position.clone().sub(wp).normalize().applyQuaternion(q.invert())) }
+  let img = ''
+  try {
+    renderer.setPixelRatio(1); renderer.setSize(280, 280, false); renderer.render(scene, pc)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 280; cv.getContext('2d').drawImage(canvas, 0, 0); img = cv.toDataURL('image/jpeg', 0.86)
+  } catch (e) {}
+  hide.forEach((o, i) => { o.visible = vis[i] }); scene.background = bg; scene.fog = fog; renderer.setPixelRatio(pr); resize()
+  return img
+}
+function bookButtons() { const n = Store.list().length; $('bBook0').hidden = !n; $('bShelf').hidden = !n || mode !== 'edit' }
+let bookFrom = 'edit', world = null, parkPets = [], parkMeta = null, parkBusy = false, camKeep = null
+function drawShelf() {
+  const l = Store.list().reverse(), el = $('shelf'); el.textContent = ''
+  for (const m of l) { const b = document.createElement('button'); b.dataset.id = m.id; const im = new Image(); im.src = m.img; im.alt = ''; const t = document.createElement('span'); t.textContent = nameOf(m); b.append(im, t); b.onclick = () => openPark(m.id); el.append(b) }
+  const pad = Math.max(12, Math.ceil(l.length / 3) * 3) - l.length
+  for (let i = 0; i < pad; i++) { const d = document.createElement('div'); d.append(document.createElement('i')); el.append(d) }
+}
+async function openBook() {
+  Snd.init(); cancelStroke(); if (mode === 'edit' || mode === 'birth') bookFrom = mode
+  await Promise.race([saving, new Promise(r => setTimeout(r, 1500))])
+  mode = 'book'; drawShelf(); $('vBook').hidden = false; $('shelf').scrollTop = 0
+}
+function closeBook() { $('vBook').hidden = true; mode = bookFrom; frameTitle(); bookButtons() }
+$('bBook0').onclick = $('bShelf').onclick = $('bBook').onclick = openBook
+$('bkX').onclick = closeBook
+
+// ---- 遊び場 ----
+function wide(on) { const v = on ? 9.5 : 3.2; Object.assign(key.shadow.camera, { left: -v, right: v, top: v, bottom: -v, far: on ? 30 : 16 }); key.shadow.camera.updateProjectionMatrix(); key.position.set(3.2, 6, 3.4).multiplyScalar(on ? 2.2 : 1) }
+function studio(on) { for (const o of [table, rim, floorMat]) o.visible = on; for (const c of creatures) c.group.visible = on; clay.group.visible = on && bookFrom === 'edit'; eyeGroup.visible = on; if (on) scene.background = new THREE.Color('#efe5d6') }
+function spawn(m, b) {
+  const tmp = Store.unpack(b, new Clay(b.n), THREE), out = rigClay(tmp, {})
+  return out.creatures.map((q, i) => {
+    const c = new Creature(q, makeClayMaterial(), { onEvent: (t, k) => { if (mode !== 'park') return; if (t === 'fall') { P.say('yelp'); sfx('splat', { vol: 0.5, rate: 0.85 }) } else if (t === 'step') sfx('plop', { vol: 0.05 + 0.06 * k, rate: 0.75, jitter: 0.1 }) } })
+    scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r })); c.attachEyes(sp.map(x => makeEye(x.r)), sp)
+    const P = new Pet(c, m.voices[i] || m.voices[0], (m.seed + i * 7919) >>> 0, world, cry); P.metaId = m.id; return P
+  })
+}
+function setWorld(kind) {
+  if (world) { const pets = world.pets; world.dispose(); world = null; for (const p of pets) { p.g = null; p.release(); p.el = p.vy = 0 } }
+  world = new World(scene, kind, FLOOR, { sfx }); world.cam = camera.position
+  for (const p of parkPets) { p.w = world; p.last = '' } world.pets = parkPets
+  const a = world.look.amb; Snd.loop('amb', a[0], a[1], 0.8)
+  document.querySelectorAll('#scn button').forEach(b => b.classList.toggle('on', b.dataset.k === kind))
+}
+async function openPark(id) {
+  const m = Store.get(id); if (!m || parkBusy) return; parkBusy = true
+  try {
+    const b = await Store.body(id); if (!b) return
+    parkMeta = m; $('vBook').hidden = true; $('ui').hidden = true; $('vTitle').dataset.was = $('vTitle').hidden ? '' : '1'; $('vTitle').hidden = true; $('vPark').hidden = false
+    camKeep = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, tx: cam.tx, ty: cam.ty, tz: cam.tz }
+    mode = 'park'; studio(false); wide(true); exposure(1); spark.intensity = 0; cam.goal = null; frameTitle()
+    $('scn').innerHTML = KINDS.map((k, i) => `<button data-k="${k}">${TXT[lang].park[i]}</button>`).join('')
+    $('pkName').value = nameOf(m); $('pkSub').textContent = TXT[lang].sub(m.legs, new Date(m.at))
+    setWorld(m.scene); parkPets = world.pets = spawn(m, b)
+    const c = parkPets[0]; parkPets.forEach((p, i) => p.at(i * 1.2 - 0.3, 0.6 - i * 0.5)); Object.assign(cam, { yaw: 0.4, pitch: 0.36, dist: Math.max(10.5, Math.min(16, fitDist() * 1.42)), tx: 0, ty: 0.9, tz: 0.4 })
+    c.say('happy')
+  } finally { parkBusy = false }
+  // 図鑑にほかの子がいれば、2匹まで遊びに来る
+  const others = Store.list().filter(x => x.id !== id).sort(() => Math.random() - 0.5).slice(0, 2)
+  for (const o of others) {
+    await new Promise(r => setTimeout(r, 1600)); if (mode !== 'park' || parkMeta !== m || parkPets.length > 3) return
+    const ob = await Store.body(o.id); if (!ob || mode !== 'park' || parkMeta !== m) continue
+    const l = spawn(o, ob); l.slice(1).forEach(dropPet); const p = l[0], a = Math.random() * 6.28; p.at(Math.cos(a) * 4.4, Math.sin(a) * 3.2); parkPets.push(p); p.say('hi')
+  }
+}
+function dropPet(p) { scene.remove(p.c.group); p.c.mesh.geometry.dispose(); p.c.mesh.material.dispose(); p.c.skeleton.dispose() }
+function closePark() {
+  if (mode !== 'park') return
+  saveName(); for (const p of parkPets) dropPet(p); parkPets = []; world.pets = []; world.dispose(); world = null; parkMeta = null; Snd.loop('amb', null)
+  Object.assign(cam, camKeep); wide(false); studio(true); $('vPark').hidden = true; $('ui').hidden = !!$('vTitle').dataset.was; $('vTitle').hidden = !$('vTitle').dataset.was
+  mode = bookFrom; frameTitle(); openBook()
+}
+function stepPark(dt) {
+  if (!world || !parkPets.length) return; const p = parkPets[0], k = Math.min(1, dt * 2)
+  if (!pinch) { cam.tx += (p.x * 0.8 - cam.tx) * k; cam.tz += (p.z * 0.8 - cam.tz) * k; cam.ty += (Math.max(0.8, p.c.d.H * 0.45) + p.el * 0.4 - cam.ty) * k }
+  cam.pitch = Math.max(0.2, cam.pitch); world.step(dt, camera.position, { x: p.x, z: p.z })
+}
+// 触る: 生き物なら鳴いて跳ねる。地面ならそこへボールを投げる
+function tap(x, y) {
+  const r = rayAt(x, y), o = r.origin, d = r.direction, list = mode === 'park' ? parkPets.map(p => ({ p, c: p.c, el: p.el })) : mode === 'birth' ? creatures.filter(c => c.state !== 'birth').map(c => ({ c, el: 0 })) : []
+  let best = null, bt = 1e9, v = new THREE.Vector3()
+  for (const q of list) { const g = q.c.mesh.geometry.attributes.position, n = g.count; for (let i = 0; i < n; i += 5) { v.fromBufferAttribute(g, i); q.c.mesh.applyBoneTransform(i, v); v.y += q.el; const t = v.clone().sub(o).dot(d); if (t > 0 && t < bt && o.clone().addScaledVector(d, t).distanceTo(v) < 0.14) { bt = t; best = q } } }
+  if (best) { if (best.p) best.p.poke(); else say(best.c, 'happy'); return }
+  if (mode === 'park' && world) { const t = (FLOOR - o.y) / d.y; if (t > 0) { const q = o.clone().addScaledVector(d, t); if (Math.hypot(q.x, q.z) < PARK_R + 1.5) { world.throwBall(q.x, q.z, camera.position); sfx('sq', { vol: 0.25, rate: 1.2 }); parkPets[0].force('kick') } } }
+}
+$('scn').onclick = e => { const b = e.target.closest('button'); if (!b || !parkMeta || b.dataset.k === world.kind) return; parkMeta.scene = b.dataset.k; Store.save(parkMeta); setWorld(b.dataset.k) }
+$('pkBack').onclick = closePark
+function saveName() { if (!parkMeta) return; const v = $('pkName').value.trim(); if (v && v !== nameOf(parkMeta)) { parkMeta.call = v.slice(0, 10); Store.save(parkMeta) } $('pkName').value = nameOf(parkMeta) }
+$('pkName').onchange = saveName; $('pkName').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur() }
+$('pkDel').onclick = () => { $('byeT').textContent = TXT[lang].bye(nameOf(parkMeta)); $('vBye').hidden = false }
+$('byeN').onclick = () => { $('vBye').hidden = true }
+$('byeY').onclick = async () => { const id = parkMeta.id; $('vBye').hidden = true; await Store.remove(id); closePark() }
+Store.ready.then(bookButtons)
 
 // ---- ループ ----
 let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60, frameMs = 0
@@ -321,9 +453,10 @@ function frame(now) {
     lookEyesAtCamera()
   } else {
     let lightK = 1
-    for (const c of creatures) { c.setCam(camera.position); c.step(dt); lightK = Math.min(lightK, c.light) }
+    if (mode === 'park') stepPark(dt)
+    else if (mode === 'birth') for (const c of creatures) { c.setCam(camera.position); c.step(dt); lightK = Math.min(lightK, c.light); if (c.state === 'alive') { c.chat = (c.chat ?? 4 + Math.random() * 5) - dt; if (c.chat < 0) { say(c, 'hi', 0.45); c.chat = 6 + Math.random() * 8 } } }
     exposure(lightK); spark.intensity = (1 - lightK) * 5.5
-    const c0 = creatures[0]
+    const c0 = mode === 'birth' && creatures[0]
     if (c0) {
       spark.position.set(c0.rootPos.x, c0.rootPos.y + 1.6, c0.rootPos.z + 0.8)
       if (!orbit && !pinch) { cam.tx += (c0.rootPos.x - cam.tx) * Math.min(1, dt * 2); cam.tz += (c0.rootPos.z - cam.tz) * Math.min(1, dt * 2); cam.ty += (Math.max(0.7, c0.d.H * 0.5 + 0.2) - cam.ty) * Math.min(1, dt * 2) }
@@ -373,13 +506,14 @@ function simulate(sec, dt = 1 / 60) {
   return creatures.map((c, k) => ({ metrics: { ...c.metrics }, state: c.state, falls: c.falls, mode: c.d.mode, legs: c.d.nLeg, counts: c.d.counts, branches: c.d.branchesFound, chains: c.d.chainsTotal, trk: tr[k], pos: [c.rootPos.x, c.rootPos.y, c.rootPos.z].map(v => +v.toFixed(3)), corr: +(c.corr || 0).toFixed(3), fwd: c.d.how }))
 }
 window.cp = {
+  Store, openBook, openPark, closePark, get world() { return world }, get pets() { return parkPets }, get voices() { return voicesNow }, cry, tap, stepPark, makeVoice,
   clay, THREE, scene, camera, renderer, cam, build, birth, back, simulate, resetClay, frameStats, get fps() { return fps }, get frameMs() { return frameMs },
   get creatures() { return creatures }, get mode() { return mode }, get birthInfo() { return birthInfo }, setTool, setColor, rayAt, get tool() { return tool }, setSize(i) { sizeIdx = i; setSizeIcon() },
   comps: () => labelComponents(clay).comps.map(c => c.count), applyCamera, project(p) { const v = p.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] }, rebuildEyes,
 }
 // ---- 題名の画面: 見本の生き物を置いておき、始めたら丸い粘土に戻す ----
 const DEMO = [{ ball: [0, 1.0, 0, 0.62] }, ...[[-0.35, 0.3], [0.35, 0.3], [-0.35, -0.3], [0.35, -0.3]].map(([x, z]) => ({ limb: [x, 0.8, z, x * 1.4, 0.13, z * 1.3, 0.17, 0.145] })), { limb: [0, 1.3, 0.25, 0, 2.3, 0.55, 0.2, 0.17] }, { ball: [0, 2.4, 0.65, 0.35] }, { limb: [0, 1.0, -0.45, 0, 1.25, -1.05, 0.15, 0.09] }, { eye: [-0.15, 2.5, 0.97, 0, 0, 1, 0.1] }, { eye: [0.15, 2.5, 0.97, 0, 0, 1, 0.1] }]
-function startGame() { Snd.init(); resetClay(); cam.yaw = 0.45; cam.dist = fitDist(); $('vTitle').hidden = true; $('ui').hidden = false; frameTitle() }
+function startGame() { Snd.init(); resetClay(); cam.yaw = 0.45; cam.dist = fitDist(); $('vTitle').hidden = true; $('ui').hidden = false; frameTitle(); bookButtons() }
 $('bStart').onclick = startGame
 if (qs.get('shot')) startGame(); else { build(DEMO); cam.yaw = 0.4; cam.dist = fitDist() * (innerWidth > innerHeight ? 1.35 : 1.45) }
 window.__clayReady = true

@@ -8,3 +8,7 @@
 - snd/splat1-2.mp3: 100 CC0 SFX #2 / rubberduck / CC0
 
 three.js (vendor/): MIT
+- snd/v01-24.mp3, snore.mp3: 80 CC0 creature SFX / 80 CC0 creature SFX #2 / rubberduck / CC0
+- snd/amb_birds.mp3: Birds singing in garden / ezwa / Public domain
+- snd/amb_sea.mp3: 100 CC0 SFX #2 / rubberduck / CC0
+- snd/amb_wind.mp3: Howling wind / Tvabutzku1234 / CC0

@@ -63,6 +63,33 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #tmHome{background:none!important}
 @media (min-aspect-ratio:1/1){#vTitle h1{right:50%;left:4vw;top:30vh;font-size:min(8vw,104px)}}
 @media (max-height:480px){#vTitle h1{top:4vh;font-size:min(11vh,60px)}#vTitle h1 small{margin-top:6px;font-size:13px}}
+#bBook0{height:44px;padding:0 26px;border-radius:22px;background:rgba(255,252,246,.9);box-shadow:0 4px 14px rgba(80,55,35,.18);font-size:15px;font-weight:600;letter-spacing:.1em}
+#post .two{display:flex;gap:10px}
+#vPark{position:fixed;inset:0;z-index:6;pointer-events:none}
+.ptop{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:8px;align-items:center}
+.ptop button,.ptop input,#scn{pointer-events:auto}
+.pname{flex:1;min-width:0;text-align:center;background:rgba(255,250,241,.82);border-radius:3px;padding:3px 2px 5px;max-width:190px;margin:0 auto}
+#pkName{display:block;width:100%;border:0;background:none;padding:2px 0;margin:0;font:inherit;font-size:20px;font-weight:800;line-height:1.2;text-align:center;color:var(--ink);-webkit-user-select:text;user-select:text;border-radius:8px;outline:0}
+#pkName:focus{background:rgba(255,252,246,.9)}
+#pkSub{font-size:12px;color:#5a4c41;letter-spacing:.04em}
+#scn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 14px);display:flex;padding:5px;border-radius:24px 26px 25px 27px;background:rgba(255,252,246,.92);box-shadow:0 6px 20px rgba(80,55,35,.18)}
+#scn button{height:44px;min-width:70px;padding:0 10px;border-radius:20px;font-size:14px;white-space:nowrap}
+#scn button.on{background:var(--clay2);color:#fff}
+#vBook{z-index:9;background:#efe5d6;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 10px)}
+#vBook header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 14px 8px 20px}
+#vBook header b{font-size:26px;font-weight:900;color:var(--clay2);letter-spacing:.06em}
+#shelf{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(3,1fr);align-content:start;max-width:720px;width:100%;margin:0 auto;padding:0 0 calc(var(--bot) + 24px)}
+#shelf>*{position:relative;display:block;padding:14px 4px 34px;min-width:0}
+#shelf>*::after{content:"";position:absolute;left:0;right:0;bottom:8px;height:26px;background:linear-gradient(#d9b184 0 5px,#c4935f 5px);box-shadow:0 7px 8px -3px rgba(90,60,35,.32)}
+#shelf img,#shelf i{display:block;width:100%;aspect-ratio:1;object-fit:contain;position:relative}
+#shelf button{transition:transform .12s}
+#shelf button:active img{transform:scale(.96)}
+#shelf span{position:absolute;left:8%;right:8%;bottom:11px;z-index:1;height:20px;line-height:20px;font-size:12px;font-weight:700;text-align:center;background:#fffaf1;border-radius:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 4px}
+#vBye{z-index:12;background:rgba(59,48,41,.45);display:flex;align-items:center;justify-content:center}
+#vBye div{width:min(300px,84vw);padding:24px 20px 18px;border-radius:22px 26px 23px 25px;background:#fffaf1;text-align:center}
+#vBye p{margin:0 0 18px;font-size:17px;font-weight:700;line-height:1.5}
+#vBye button{height:46px;padding:0 24px;border-radius:23px;font-size:15px;margin:0 4px}
+#byeY{background:var(--clay2);color:#fff}
 #cutsvg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
 #load{position:fixed;inset:0;z-index:50;background:#efe8dc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .5s}
 #load.off{opacity:0;pointer-events:none}
@@ -74,10 +101,11 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <body>
 <canvas id="gl"></canvas>
 <svg id="cutsvg"><line id="cutline" x1="0" y1="0" x2="0" y2="0" stroke="#3b3029" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" visibility="hidden"/></svg>
-<section id="vTitle" class="view"><div class="ttop"><button id="bLang" class="round" type="button"></button></div><h1>CLAY PET<small id="tS"></small></h1><div class="bottomcol"><button id="bStart" type="button"></button></div></section>
+<section id="vTitle" class="view"><div class="ttop"><button id="bLang" class="round" type="button"></button></div><h1>CLAY PET<small id="tS"></small></h1><div class="bottomcol"><button id="bStart" type="button"></button><button id="bBook0" type="button" hidden></button></div></section>
 <div id="ui" hidden>
   <div id="top">
     <button id="bUndo" class="round" aria-label="元に戻す" disabled></button>
+    <button id="bShelf" class="round" hidden></button>
     <div class="sp"></div>
     <button id="bSize" class="round" aria-label="大きさ"><i></i></button>
     <button id="bSnd" class="round" aria-label="音"></button>
@@ -86,12 +114,18 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div id="pal"></div>
   <button id="go"></button>
   <div id="tools"></div>
-  <div id="post" hidden><div><button id="bAgain"></button></div></div>
+  <div id="post" hidden><div class="two"><button id="bAgain"></button><button id="bBook"></button></div></div>
 </div>
+<section id="vPark" hidden>
+  <div class="ptop"><button id="pkBack" class="round"></button><div class="pname"><input id="pkName" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span id="pkSub"></span></div><button id="pkDel" class="round"></button><button id="pkSnd" class="round"></button></div>
+  <div id="scn"></div>
+</section>
+<section id="vBook" class="view" hidden><header><b id="bkT"></b><button id="bkX" class="round"></button></header><div id="shelf"></div></section>
+<section id="vBye" class="view" hidden><div><p id="byeT"></p><button id="byeY"></button><button id="byeN"></button></div></section>
 <div id="load"><b></b><span>CLAY PET</span></div>
-<script src="support.js?v=1" data-ja="粘土" data-en="some clay"></script>
-<script src="sfx.js?v=1"></script>
-<script type="module" src="game.js?v=2"></script>
+<script src="support.js?v=3" data-ja="粘土" data-en="some clay"></script>
+<script src="sfx.js?v=3"></script>
+<script type="module" src="game.js?v=3"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>
