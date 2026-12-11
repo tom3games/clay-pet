@@ -259,8 +259,9 @@ export class Creature {
       this.tr += (target - this.tr) * Math.min(1, dt * 6); this.tp += (tp2 - this.tp) * Math.min(1, dt * 6); this.vr = this.vp = 0
       if (this.stT > this.fallDur) { this.state = 'recover'; this.stT = 0; this.onEvent('getup', 1) }
     } else if (this.state === 'recover') {
-      this.tr += (0 - this.tr) * Math.min(1, dt * 2.6); this.tp += (0 - this.tp) * Math.min(1, dt * 2.6)
-      if (Math.abs(this.tr) < 0.1 && Math.abs(this.tp) < 0.1 && this.stT > 0.8) { this.state = 'alive'; this.stT = 0; this.immune = 3; this.idle = Math.max(this.idle, 0.8) }
+      // 目標はその子の立ち姿（重さの偏りで少し傾いた姿勢）。まっすぐを目標にすると偏った子が固まる
+      this.tr += (tTr - this.tr) * Math.min(1, dt * 2.6); this.tp += (tTp - this.tp) * Math.min(1, dt * 2.6)
+      if (this.stT > 0.8 && (Math.abs(this.tr - tTr) < 0.1 && Math.abs(this.tp - tTp) < 0.1 || this.stT > 3)) { this.state = 'alive'; this.stT = 0; this.immune = 3; this.idle = Math.max(this.idle, 0.8) }
     }
     this.tr = clamp(this.tr, -1.7, 1.7); this.tp = clamp(this.tp, -1.6, 1.6)
     this.metrics.maxTilt = Math.max(this.metrics.maxTilt || 0, Math.abs(this.tr), Math.abs(this.tp))
