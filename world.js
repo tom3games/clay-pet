@@ -1,7 +1,8 @@
 // 図鑑の遊び場: 草原・公園・砂浜・雪。置いてある物もペットと同じ粘土の作り方（Clay）で作る
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=3'
-import { rng } from './voice.js?v=3'
+import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=4'
+import { rng } from './voice.js?v=4'
+import { installPlay } from './play.js?v=4'
 
 export const KINDS = ['meadow', 'park', 'beach', 'snow']
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -72,7 +73,7 @@ export class World {
     this.ground(L); this['_' + kind](rng(KINDS.indexOf(kind) * 977 + 31))
     const r0 = kind === 'snow' ? 0.36 : 0.46
     this.ball = { m: mesh(PROP.ball(...L.ball)), r: r0, p: V(1.6, floor + r0, 1.3), v: V(0, 0, 0), q: new THREE.Quaternion() }
-    this.group.add(this.ball.m); this._ballPose()
+    this.group.add(this.ball.m); this._ballPose(); this.toys()
   }
   ground(L) {
     const g = new THREE.RingGeometry(0.01, 46, 72, 46); g.rotateX(-Math.PI / 2)
@@ -163,6 +164,7 @@ export class World {
     // カメラとペットの間に来た木は、ぺたんとつぶれて道をあける
     const ax = camP.x, az = camP.z, bx = look.x - ax, bz = look.z - az, l2 = bx * bx + bz * bz || 1
     for (const o of this.tall) { const u = ((o.x - ax) * bx + (o.z - az) * bz) / l2, d = Math.hypot(o.x - ax - bx * u, o.z - az - bz * u), hide = u > -0.15 && u < 0.86 && d < o.r; o.k += ((hide ? 0.03 : 1) - o.k) * Math.min(1, dt * 7); o.m.scale.y = o.s * o.k }
+    this.stepToys(dt)
     for (const p of this.pets) p.step(dt)
     // 重ならないように押し合う
     for (let i = 0; i < this.pets.length; i++) for (let j = i + 1; j < this.pets.length; j++) { const A = this.pets[i], B = this.pets[j]; if (A.held || B.held) continue; const dx = B.x - A.x, dz = B.z - A.z, d = Math.hypot(dx, dz) || 1e-3, o = (A.reach + B.reach) * 0.85 - d; if (o > 0) { const k = Math.min(o, dt * 2) / 2; A.c.px -= dx / d * k; A.c.pz -= dz / d * k; B.c.px += dx / d * k; B.c.pz += dz / d * k } }
@@ -180,7 +182,7 @@ export class Pet {
     c.vmax = Math.max(0.75, c.vmax) * this.temper.sp; c.stepDur /= 1.9; c.strideThr *= 1.25
     // 何匹もいるので、床に埋まらないかを見る点を間引く
     c.allIdx = c.allIdx.filter((_, i) => i % 4 === 0); c.bodyIdx = c.bodyIdx.filter((_, i) => i % 3 === 0); c.bound = R; c.ctl = {}; c.state = 'alive'; c.stand = 1; c.immune = 2; c.eyes.forEach(e => { e.open = 1 })
-    this.reach = c.d.Rb + 0.22; this.last = ''; this.g = null
+    this.last = ''; this.g = null; this.fit()
   }
   get x() { return this.c.d.B.x + this.c.px } get z() { return this.c.d.B.z + this.c.pz }
   at(x, z) { this.c.px = x - this.c.d.B.x; this.c.pz = z - this.c.d.B.z }
@@ -188,25 +190,20 @@ export class Pet {
   hop(v = 2.4) { if (this.el <= this.base + 0.01 && this.c.state === 'alive') this.vy = v * this.temper.hop }
   poke() { if (this.c.state === 'sleep') this.wake(); this.say('happy'); this.hop(3) }
   wake() { this.c.state = 'alive'; this.c.stT = 0; this.c.immune = 2 }
-  force(name) { if (this.held) return; if (this.c.state === 'sleep') this.wake(); this.last = name; this.g = this[name]() }
+  force(name) { if (this.held) return; if (this.g) { this.g.return(); this.release() } if (this.c.state === 'sleep') this.wake(); this.last = name; this.g = this[name]() }
   step(dt) {
     const c = this.c, w = this.w; this.dt = dt
     this.next -= dt; if (this.next < 0) { if (c.state === 'sleep') { w.hooks.sfx('snore', { vol: 0.25, rate: Math.min(1.5, this.dna.rate) }); this.next = 2.6 } else this.say('hi', 0.45) }
+    if (this.held) c.immune = 2
     if (!this.held) {
       this.vy -= 9 * dt; this.el += this.vy * dt
       if (this.el <= this.base) { if (this.vy < -1.6) { c.puff = 1; w.hooks.sfx('plop', { vol: Math.min(0.3, -this.vy * 0.05), rate: 0.8 }) } this.el = this.base; this.vy = 0 }
-      for (const s of w.solids) { if (s.off) continue; const dx = this.x - s.x, dz = this.z - s.z, d = Math.hypot(dx, dz) || 1e-3, o = s.r + c.d.Rb * 0.6 - d; if (o > 0) { c.px += (dx / d - dz / d * 0.5) * Math.min(o, dt * 3); c.pz += (dz / d + dx / d * 0.5) * Math.min(o, dt * 3) } }
+      for (const s of w.solids) { if (s.off) continue; const dx = this.x - s.x, dz = this.z - s.z, d = Math.hypot(dx, dz) || 1e-3, o = s.r + c.d.Rb * this.s * 0.6 - d; if (o > 0) { c.px += (dx / d - dz / d * 0.5) * Math.min(o, dt * 3); c.pz += (dz / d + dx / d * 0.5) * Math.min(o, dt * 3) } }
     }
     if (c.state !== 'fall' && c.state !== 'recover') { if (!this.g) { this.g = this.choose() } if (this.g.next().done) { this.g = null; this.release() } }
-    c.setCam(w.cam.clone().sub(V(0, this.el, 0))); c.step(dt); c.group.position.y = this.el
+    c.setCam(w.cam.clone().sub(V(0, this.el, 0))); c.step(dt); this.pose(dt)
   }
-  release() { this.held = false; this.c.ride = false; this.base = 0; this.c.ctl = {} }
-  choose() {
-    const w = this.w, l = ['wander', 'kick', 'kick', 'greet', 'zoom', 'sleepy']
-    if (w.flies.length) l.push('chase', 'chase'); if (w.slide) l.push('ride', 'ride', 'bounce', 'bounce'); if (w.sea) l.push('waves', 'waves'); if (w.castle) l.push('smash'); if (w.pets.length > 1) l.push('tag', 'tag')
-    l.push(l[Math.floor(this.temper.like * l.length)])
-    let k; do { k = l[Math.floor(this.r() * l.length)] } while (k === this.last); this.last = k; return this[k]()
-  }
+  release() { this.held = false; this.c.ride = false; this.base = 0; this.c.ctl = {}; this.c.bound = R; this.sea = false }
   *wait(s) { while (s > 0) { s -= this.dt; yield } }
   *go(f, near = 0.4, limit = 14, mul = 1) { let s = limit; for (;;) { const g = f(); if (Math.hypot(g.x - this.x, g.z - this.z) <= near) return true; if ((s -= this.dt) < 0) { this.c.ctl = {}; return false } this.c.ctl = { goal: g, near: near * 0.8, mul }; yield } }
   *wander() { const a = this.r() * TAU, d = 1 + this.r() * 4; yield* this.go(() => ({ x: Math.cos(a) * d, z: Math.sin(a) * d }), 0.4, 7); this.c.ctl = {}; yield* this.wait(0.8 + this.r()) }
@@ -226,29 +223,5 @@ export class Pet {
   *tag() { const o = this.w.pets.filter(p => p !== this); const q = o[Math.floor(this.r() * o.length)]; if (!q) return; if (!(yield* this.go(() => ({ x: q.x, z: q.z }), this.reach + q.reach, 14, 1.5))) return; this.say('happy'); this.hop(2.4); q.poke(); yield* this.wait(0.6); let t = 4; while (t > 0) { t -= this.dt; const dx = this.x - q.x, dz = this.z - q.z, l = Math.hypot(dx, dz) || 1; this.c.ctl = { goal: { x: this.x + dx / l * 1.5 - this.x * 0.5, z: this.z + dz / l * 1.5 - this.z * 0.5 }, mul: 1.4 }; yield } }
   *waves() { for (let i = 0; i < 2; i++) { const x = this.x * 0.7; yield* this.go(() => ({ x, z: -3.8 }), 0.4, 8); this.c.ctl = { face: Math.PI }; let t = 9, z0 = this.w.waveZ, seen = false; while (t > 0) { t -= this.dt; const up = this.w.waveZ > z0; z0 = this.w.waveZ; if (up && this.w.waveZ > -4.5 && seen) break; if (!up) seen = true; yield } this.say('yelp'); this.hop(2.2); yield* this.go(() => ({ x, z: 0.4 }), 0.5, 5, 1.8); this.c.ctl = { face: Math.PI }; yield* this.wait(1.2) } }
   *smash() { const c = this.w.castle; if (!(yield* this.go(() => c, this.reach + 0.5, 14, 1.3))) return; this.hop(3); yield* this.wait(0.35); this.c.ctl = { goal: c, near: 0.2 }; yield* this.wait(0.3); if (c.hit <= 0) this.w.hooks.sfx('splat', { vol: 0.6, rate: 0.9 }); c.hit = 14; this.say('happy'); yield* this.wait(1.6) }
-  // すべり台: はしごの下へ行き、よじ登り、すべる
-  *ride() {
-    const s = this.w.slide; if (s.busy) return; // はしごは裏側。前にいる時は横を回る
-    { const fx = s.foot.x - s.end.x, fz = s.foot.z - s.end.z, l = Math.hypot(fx, fz), nx = -fz / l, nz = fx / l, side = (this.x - s.x) * nx + (this.z - s.z) * nz >= 0 ? 1 : -1, along = ((this.x - s.x) * fx + (this.z - s.z) * fz) / l
-      if (along < 1.6) yield* this.go(() => ({ x: s.x + nx * side * 1.9 + fx / l * 1.6, z: s.z + nz * side * 1.9 + fz / l * 1.6 }), 0.7, 14, 1.3) }
-    if (!(yield* this.go(() => s.foot, 0.6, 18, 1.3))) return; if (s.busy) return; s.busy = true
-    try {
-      this.held = true; const a = { x: this.x, z: this.z }, face = Math.atan2(s.end.x - s.foot.x, s.end.z - s.foot.z); this.c.ctl = { face }
-      for (let u = 0; u < 1; u += this.dt / 2.6) { const k = u + Math.sin(u * TAU * 5) * 0.02; this.at(a.x + (s.top.x - a.x) * u, a.z + (s.top.z - a.z) * u); this.el = Math.max(0, s.top.y * k + Math.abs(Math.sin(u * 16)) * 0.1); this.c.immune = 2; yield }
-      this.el = s.top.y; this.say('happy'); yield* this.wait(0.9); this.c.ride = true; this.w.hooks.sfx('slump', { vol: 0.4, rate: 1.3 })
-      const path = [s.top, s.lip, s.low, s.end]; for (let u = 0; u < 1; u += this.dt / 1.5) { const e = u * u * 0.75 + u * 0.25, q = e * 3, i = Math.min(2, Math.floor(q)), f = q - i, A = path[i], B = path[i + 1]; this.at(A.x + (B.x - A.x) * f, A.z + (B.z - A.z) * f); this.el = Math.max(0, A.y + (B.y - A.y) * f); this.c.immune = 2; yield }
-      this.held = false; this.c.ride = false; this.el = Math.max(0, this.el); this.vy = 1.6; this.say('happy'); this.c.ctl = {}; yield* this.wait(1.2)
-    } finally { s.busy = false; this.release() }
-  }
-  *bounce() {
-    const t = this.w.tramp; if (t.busy) return; if (!(yield* this.go(() => t, t.o.r + this.c.d.Rb * 0.6 + 0.35, 16, 1.3))) return; if (t.busy) return; t.busy = true
-    try {
-      const a = { x: this.x, z: this.z }; this.held = true; this.c.ctl = { face: 'cam' }; this.say('happy')
-      for (let u = 0; u < 1; u += this.dt / 0.7) { this.at(a.x + (t.x - a.x) * u, a.z + (t.z - a.z) * u); this.el = t.h * u + Math.sin(u * Math.PI) * 0.8; yield }
-      const n = 5 + Math.floor(this.r() * 3); let vy = 0, e = t.h
-      for (let i = 0; i < n; i++) { vy = 3.2 + i * 0.5; t.y = 0.16; this.c.puff = 1; this.c.ride = i > 1; this.w.hooks.sfx('plop', { vol: 0.35, rate: 0.6 + i * 0.05 }); if (i === 2 || i === n - 1) this.say('happy'); do { vy -= 9 * this.dt; e += vy * this.dt; this.at(t.x, t.z); this.el = e; this.c.immune = 2; yield } while (e > t.h || vy > 0); e = t.h }
-      const g = { x: t.x * 0.25, z: t.z + 2.6 }; for (let u = 0; u < 1; u += this.dt / 0.8) { this.at(t.x + (g.x - t.x) * u, t.z + (g.z - t.z) * u); this.el = t.h * (1 - u) + Math.sin(u * Math.PI) * 1.1; yield }
-      this.c.puff = 1
-    } finally { t.busy = false; this.release() }
-  }
 }
+installPlay({ World, Pet, PROP, clayGeo, mesh, tint, M, ball, ringOf, R })

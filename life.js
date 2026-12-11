@@ -1,5 +1,6 @@
 // 生き物の動き: 足の IK と歩く順番、支える足と重心で傾く・転ぶ、長い枝は遅れて揺れる、目は貼った骨に付いて行く
 import * as THREE from './vendor/three.module.min.js'
+import { poseMouth, mouthQuat } from './mouth.js?v=4'
 
 const UP = new THREE.Vector3(0, 1, 0)
 const TAU = Math.PI * 2
@@ -25,6 +26,7 @@ export function makeEye(r) {
 // 目の姿勢（面の向き）と開き具合・視線を反映
 export function poseEye(g, open, lookLocal) {
   const u = g.userData, r = u.r
+  if (u.mouth) return poseMouth(g, 0.2, performance.now() / 1000)
   u.open = open
   g.scale.set(1, Math.max(0.06, open), 1)
   u.white.material.color.setRGB(lerp(0.3, 0.965, open), lerp(0.22, 0.945, open), lerp(0.18, 0.91, open))
@@ -118,7 +120,7 @@ export class Creature {
       for (let v = 0; v < nv; v++) { const dd = (P[v * 3] - e.p.x) ** 2 + (P[v * 3 + 1] - e.p.y) ** 2 + (P[v * 3 + 2] - e.p.z) ** 2; if (dd < bd) { bd = dd; bv = v } }
       let bb = 1, bw = -1; if (bv >= 0) for (let q = 0; q < 4; q++) if (sw[bv * 4 + q] > bw) { bw = sw[bv * 4 + q]; bb = si[bv * 4 + q] }
       g.parent && g.parent.remove(g); this.group.add(g)
-      const qN = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), e.n)
+      const qN = e.m ? mouthQuat(e.n) : new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), e.n)
       this.eyes.push({ g, e, bone: bb, vi: bv, off: new THREE.Vector3(e.p.x - P[bv * 3], e.p.y - P[bv * 3 + 1], e.p.z - P[bv * 3 + 2]), qN, target: new THREE.Vector3(), next: 0, open: 1 })
     })
   }
@@ -156,7 +158,7 @@ export class Creature {
     }
     if (this.state === 'sleep') { this.stand += (0.12 - this.stand) * Math.min(1, dt * 2); return }
     if (this.state === 'alive' && this.ctl) {
-      this.stand = Math.min(1, this.stand + dt * 1.2); const k = this.ctl
+      const k = this.ctl, sT = k.sit ?? 1; this.stand += clamp(sT - this.stand, -dt * 2, dt * 1.5)
       if (k.goal) { const dx = k.goal.x - bx, dz = k.goal.z - bz, dist = Math.hypot(dx, dz); if (dist > (k.near || 0.2)) { this.yawT = this._yawToFace(Math.atan2(dx, dz)); this.vT = this.vmax * (k.mul || 1) * clamp(dist * 1.4, 0.45, 1) } }
       else if (k.face === 'cam') this.yawT = this._yawToFace(toCam)
       else if (k.face != null) this.yawT = this._yawToFace(k.face)
@@ -485,6 +487,10 @@ export class Creature {
       // 皮膚の動きに合わせて置く
       { const tv = this._tv || (this._tv = new THREE.Vector3()); tv.fromBufferAttribute(this.built.geometry.attributes.position, e.vi); this.mesh.applyBoneTransform(e.vi, tv)
         const qd = this.wq[e.bone]; e.g.position.copy(tv).add(this._to.copy(e.off).applyQuaternion(qd)); e.g.quaternion.copy(qd).multiply(e.qN) }
+      if (u.mouth) { // 口: 鳴いた時・転んだ時に大きく開く。寝ている時は半開き
+        const to = this.state === 'birth' && this.stT < 2.6 ? 0 : this.puff > 0.1 || this.state === 'fall' || this.ride ? 1 : this.state === 'sleep' ? 0.45 + 0.2 * Math.sin(this.t * 1.6) : 0.2 + 0.14 * Math.sin(this.t * 1.7 + e.vi)
+        u.gape += (to - u.gape) * Math.min(1, dt * 11); poseMouth(e.g, u.gape, this.t); continue
+      }
       // 世界の視線を目の座標へ
       e.g.updateWorldMatrix(true, false)
       const wp = new THREE.Vector3().setFromMatrixPosition(e.g.matrixWorld), qw = new THREE.Quaternion(); e.g.getWorldQuaternion(qw)

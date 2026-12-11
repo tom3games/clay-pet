@@ -490,5 +490,5 @@ export class Clay {
     this.dirtyAll(); return b
   }
   // 目
-  addEye(p, n, r) { if (this.eyes.length >= 6) return false; this.eyes.push({ p: p.clone(), n: n.clone(), r }); return true }
+  addEye(p, n, r, m = 0) { if (this.eyes.filter(e => !e.m === !m).length >= (m ? 4 : 6)) return false; const e = { p: p.clone(), n: n.clone(), r }; if (m) e.m = m; this.eyes.push(e); return true }
 }

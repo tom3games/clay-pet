@@ -36,13 +36,13 @@ export function pack(clay) {
     if (v > 0) { const c = clay.c[i * 3] << 16 | clay.c[i * 3 + 1] << 8 | clay.c[i * 3 + 2]; if (c === pc && cr < 255) cr++; else { pC(); pc = c; cr = 1 } }
   }
   pf(); pC()
-  return { n: clay.n, f: Uint8Array.from(F), c: Uint8Array.from(C), eyes: clay.eyes.map(e => ({ p: e.p.toArray(), n: e.n.toArray(), r: e.r })) }
+  return { n: clay.n, f: Uint8Array.from(F), c: Uint8Array.from(C), eyes: clay.eyes.map(e => ({ p: e.p.toArray(), n: e.n.toArray(), r: e.r, m: e.m || 0 })) }
 }
 export function unpack(b, clay, THREE) {
   let i = 0; for (let q = 0; q < b.f.length; q += 2) { const v = b.f[q] === 0 ? -1 : (b.f[q] - 127) / 127 * BAND; for (let k = b.f[q + 1]; k > 0; k--) clay.f[i++] = v }
   let q = 0, left = b.c[3]
   for (i = 0; i < clay.f.length; i++) if (clay.f[i] > -0.999) { if (left === 0) { q += 4; left = b.c[q + 3] } clay.c[i * 3] = b.c[q]; clay.c[i * 3 + 1] = b.c[q + 1]; clay.c[i * 3 + 2] = b.c[q + 2]; left-- }
-  clay.eyes = b.eyes.map(e => ({ p: new THREE.Vector3().fromArray(e.p), n: new THREE.Vector3().fromArray(e.n), r: e.r }))
+  clay.eyes = b.eyes.map(e => ({ p: new THREE.Vector3().fromArray(e.p), n: new THREE.Vector3().fromArray(e.n), r: e.r, m: e.m || 0 }))
   return clay
 }
-export function hash(b) { let h = 2166136261; const eat = v => { h = Math.imul(h ^ v, 16777619) }; b.f.forEach(eat); b.c.forEach(eat); for (const e of b.eyes) for (const v of [...e.p, ...e.n, e.r]) eat(Math.round(v * 1000)); return (h >>> 0).toString(36) + b.f.length.toString(36) }
+export function hash(b) { let h = 2166136261; const eat = v => { h = Math.imul(h ^ v, 16777619) }; b.f.forEach(eat); b.c.forEach(eat); for (const e of b.eyes) for (const v of e.m ? [...e.p, ...e.n, e.r, e.m] : [...e.p, ...e.n, e.r]) eat(Math.round(v * 1000)); return (h >>> 0).toString(36) + b.f.length.toString(36) }

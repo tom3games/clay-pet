@@ -53,7 +53,12 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #vTitle h1{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 9vh);margin:0;text-align:center;font-size:min(15vw,104px);line-height:1;font-weight:900;letter-spacing:.01em;color:var(--clay2)}
 #vTitle h1 small{display:block;margin-top:14px;font-size:min(4.2vw,19px);font-weight:600;letter-spacing:.06em;color:var(--ink2)}
 .ttop{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:1}
-#bLang{font-size:12px}
+#bLang{width:auto;padding:0 12px;border-radius:22px;gap:5px;font-size:13px;font-weight:700}
+#bLang svg{width:17px;height:17px}
+#langMenu{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 60px);z-index:20;min-width:136px;padding:5px;border-radius:18px;background:#fffaf1;box-shadow:0 8px 24px rgba(80,55,35,.26);display:flex;flex-direction:column}
+#langMenu button{height:44px;padding:0 16px;border-radius:13px;text-align:left;font-size:15px;font-weight:600}
+#langMenu button[aria-checked=true]{background:var(--clay2);color:#fff}
+:lang(ko) body{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all}
 .bottomcol{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
 .bottomcol>*{pointer-events:auto}
 #bStart{min-width:210px;height:56px;padding:0 30px;border-radius:28px 30px 26px 31px/30px 27px 31px 28px;background:var(--ink);color:#fff8ee;font-size:18px;font-weight:600;letter-spacing:.1em;box-shadow:0 6px 18px rgba(60,40,25,.32);transition:transform .12s}
@@ -64,7 +69,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 @media (min-aspect-ratio:1/1){#vTitle h1{right:50%;left:4vw;top:30vh;font-size:min(8vw,104px)}}
 @media (max-height:480px){#vTitle h1{top:4vh;font-size:min(11vh,60px)}#vTitle h1 small{margin-top:6px;font-size:13px}}
 #bBook0{height:44px;padding:0 26px;border-radius:22px;background:rgba(255,252,246,.9);box-shadow:0 4px 14px rgba(80,55,35,.18);font-size:15px;font-weight:600;letter-spacing:.1em}
-#post .two{display:flex;gap:10px}
+#post .two{display:flex;gap:8px}
+#post .pair{display:flex;gap:8px}
+#post .two button{padding:0 16px;white-space:nowrap;letter-spacing:.02em}
 #vPark{position:fixed;inset:0;z-index:6;pointer-events:none}
 .ptop{position:absolute;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 10px);display:flex;gap:8px;align-items:center}
 .ptop button,.ptop input,#scn{pointer-events:auto}
@@ -101,7 +108,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <body>
 <canvas id="gl"></canvas>
 <svg id="cutsvg"><line id="cutline" x1="0" y1="0" x2="0" y2="0" stroke="#3b3029" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" visibility="hidden"/></svg>
-<section id="vTitle" class="view"><div class="ttop"><button id="bLang" class="round" type="button"></button></div><h1>CLAY PET<small id="tS"></small></h1><div class="bottomcol"><button id="bStart" type="button"></button><button id="bBook0" type="button" hidden></button></div></section>
+<section id="vTitle" class="view"><div class="ttop"><button id="bLang" class="round" type="button" aria-haspopup="true" aria-expanded="false"></button></div><div id="langMenu" role="menu" hidden><button role="menuitemradio" data-l="ja">日本語</button><button role="menuitemradio" data-l="en">English</button><button role="menuitemradio" data-l="ko">한국어</button></div><h1>CLAY PET<small id="tS"></small></h1><div class="bottomcol"><button id="bStart" type="button"></button><button id="bBook0" type="button" hidden></button></div></section>
 <div id="ui" hidden>
   <div id="top">
     <button id="bUndo" class="round" aria-label="元に戻す" disabled></button>
@@ -114,7 +121,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div id="pal"></div>
   <button id="go"></button>
   <div id="tools"></div>
-  <div id="post" hidden><div class="two"><button id="bAgain"></button><button id="bBook"></button></div></div>
+  <div id="post" hidden><div class="two"><button id="bAgain"></button><span class="pair"><button id="bBook"></button><button id="bX"></button></span></div></div>
 </div>
 <section id="vPark" hidden>
   <div class="ptop"><button id="pkBack" class="round"></button><div class="pname"><input id="pkName" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span id="pkSub"></span></div><button id="pkDel" class="round"></button><button id="pkSnd" class="round"></button></div>
@@ -123,9 +130,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <section id="vBook" class="view" hidden><header><b id="bkT"></b><button id="bkX" class="round"></button></header><div id="shelf"></div></section>
 <section id="vBye" class="view" hidden><div><p id="byeT"></p><button id="byeY"></button><button id="byeN"></button></div></section>
 <div id="load"><b></b><span>CLAY PET</span></div>
-<script src="support.js?v=3" data-ja="粘土" data-en="some clay"></script>
-<script src="sfx.js?v=3"></script>
-<script type="module" src="game.js?v=3"></script>
+<script src="support.js?v=4" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
+<script src="sfx.js?v=4"></script>
+<script type="module" src="game.js?v=4"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>

@@ -1,10 +1,11 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=3'
-import { rigClay, labelComponents } from './rig.js?v=3'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=3'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=3'
-import { World, Pet, KINDS, R as PARK_R } from './world.js?v=3'
-import * as Store from './store.js?v=3'
+import { Clay, makeClayMaterial, L } from './clay.js?v=4'
+import { rigClay, labelComponents } from './rig.js?v=4'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=4'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=4'
+import { World, Pet, KINDS, R as PARK_R } from './world.js?v=4'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=4'
+import * as Store from './store.js?v=4'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -75,6 +76,7 @@ const SVG = {
   cut: '<path d="M4 19 20 5"/><path d="M4 6.500c0 1.500 1.200 2.500 2.500 2.500S9 8 9 6.500 7.800 4 6.500 4 4 5 4 6.500zM15 17.500c0 1.500 1.200 2.500 2.500 2.500s2.500-1 2.500-2.500-1.200-2.500-2.500-2.500-2.500 1-2.500 2.500z"/>',
   paint: '<path d="M12 3.500c4 5 6.200 8 6.200 11A6.200 6.200 0 0 1 5.800 14.500c0-3 2.200-6 6.200-11z"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
+  mouth: '<path d="M2.5 11c3-3.600 6-4 9.500-2.200C15.500 7 18.500 7.400 21.500 11c-2.800 5.200-6 6.800-9.500 6.800S5.300 16.200 2.500 11z"/><path d="M2.500 11c6 2 13 2 19 0M10 12.300v2.600h3.400v-2.600"/>',
   undo: '<path d="M9 7 4.500 11.500 9 16"/><path d="M5 11.500h8.500a5.500 5.500 0 0 1 0 11H11" transform="translate(0 -4.500)"/>',
   shelf: '<path d="M3.500 19.500h17M3.500 10.500h17"/><path d="M6 10.500c-.5-3 .5-5 2.200-5s2.700 2 2.200 5M13 10.500c0-2 .8-3.200 2.200-3.200s2.300 1.200 2.300 3.200M7 19.500c0-2.800 1.200-4.500 3-4.500s3 1.700 3 4.500"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>', backto: '<path d="M14.500 5 8 12l6.500 7"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500"/>',
@@ -83,24 +85,31 @@ const SVG = {
 }
 const TOOLS = [
   ['pull', '引く', [0.5, 0.75, 1.1]], ['push', '押す', [0.14, 0.24, 0.38]], ['smooth', 'なでる', [0.35, 0.55, 0.85]], ['inflate', '太る', [0.3, 0.5, 0.8]], ['add', '足す', [0.12, 0.2, 0.32]],
-  ['tear', 'ちぎる', [0.5, 0.75, 1.1]], ['cut', '切る', [0.05, 0.07, 0.1]], ['paint', '色', [0.2, 0.35, 0.6]], ['eye', '目', [0.07, 0.11, 0.17]],
+  ['tear', 'ちぎる', [0.5, 0.75, 1.1]], ['cut', '切る', [0.05, 0.07, 0.1]], ['paint', '色', [0.2, 0.35, 0.6]], ['eye', '目', [0.07, 0.11, 0.17]], ['mouth', '口', [0.08, 0.125, 0.2]],
 ]
 const PAL = ['#de9a76', '#f1e6d2', '#e9a9a0', '#a8c3a0', '#8fb4cf', '#e6c15a', '#b49ac8', '#4b413b']
 let tool = 'pull', sizeIdx = 1, color = [222, 154, 118]
 // ---- 言葉 ----
 const TXT = {
-  ja: { s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, lang: 'EN', undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
-  en: { s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, lang: '日本語', undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Smooth', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye'] },
+  ja: { s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
+  en: { s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
+  ko: { s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
 }
-let lang = (() => { try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().startsWith('ja') ? 'ja' : 'en')
-if (!TXT[lang]) lang = 'ja'
+let lang = (() => { const u = qs.get('lang'); if (TXT[u]) return u; try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().replace(/^(ja|ko).*/, '$1')); if (!TXT[lang]) lang = 'en'
+
 function applyLang() {
   const T = TXT[lang]; document.documentElement.lang = lang; document.title = T.title
-  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bBook0', 'book'], ['bkT', 'book'], ['byeY', 'byeY'], ['byeN', 'byeN'], ['bLang', 'lang']]) $(id).textContent = T[k]
+  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bX', 'x'], ['bBook0', 'book'], ['bkT', 'book'], ['byeY', 'byeY'], ['byeN', 'byeN']]) $(id).textContent = T[k]
   for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd'], ['bShelf', 'book'], ['pkBack', 'book'], ['pkSnd', 'snd'], ['pkDel', 'del'], ['pkName', 'name'], ['bkX', 'close']]) $(id).setAttribute('aria-label', T[k])
+  $('bLang').innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/></svg>${{ ja: 'JA', en: 'EN', ko: '한국' }[lang]} ▾`; $('bLang').setAttribute('aria-label', 'Language')
+  document.querySelectorAll('#langMenu button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang)))
   document.querySelectorAll('#tools button').forEach((b, i) => { b.querySelector('span').textContent = T.tools[i]; b.setAttribute('aria-label', T.tools[i]) })
 }
-$('bLang').onclick = () => { lang = lang === 'ja' ? 'en' : 'ja'; try { localStorage.setItem('cp_lang', lang) } catch (e) {} applyLang() }
+const langMenu = open => { $('langMenu').hidden = !open; $('bLang').setAttribute('aria-expanded', String(open)) }
+$('bLang').onclick = () => langMenu($('langMenu').hidden)
+$('langMenu').onclick = e => { const l = e.target.dataset.l; if (!l) return; lang = l; try { localStorage.setItem('cp_lang', l) } catch (e) {} langMenu(false); applyLang() }
+// 外を押して閉じる時は、その1回を下のボタンに通さない
+document.addEventListener('click', e => { if ($('langMenu').hidden || e.target.closest('#langMenu,#bLang')) return; langMenu(false); e.preventDefault(); e.stopPropagation() }, true)
 const svgi = k => `<svg viewBox="0 0 24 24">${SVG[k]}</svg>`
 $('tools').innerHTML = TOOLS.map(t => `<button data-t="${t[0]}" aria-label="${t[1]}">${svgi(t[0])}<span>${t[1]}</span></button>`).join('')
 $('pal').innerHTML = PAL.map((c, i) => `<button data-c="${i}" style="background:${c}" aria-label="色${i + 1}"></button>`).join('')
@@ -126,11 +135,12 @@ function updateUndo() { $('bUndo').disabled = clay.undo.length === 0 }
 setColor(0); setTool('pull')
 
 // ---- 目（作る間） ----
-let eyeObjs = []
+let eyeObjs = [], mouthK = Math.floor(Math.random() * 4)
+const face = e => e.m ? makeMouth(e.r, e.m) : makeEye(e.r)
 function rebuildEyes() {
   for (const g of eyeObjs) eyeGroup.remove(g); eyeObjs = []
   for (const e of clay.eyes) {
-    const g = makeEye(e.r); g.position.copy(e.p).addScaledVector(e.n, e.r * 0.25); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), e.n); eyeGroup.add(g); eyeObjs.push(g)
+    const g = e.m ? makeMouth(e.r, e.m) : makeEye(e.r); g.position.copy(e.p).addScaledVector(e.n, e.r * 0.25); if (e.m) g.quaternion.copy(mouthQuat(e.n)); else g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), e.n); eyeGroup.add(g); eyeObjs.push(g)
   }
 }
 function lookEyesAtCamera() {
@@ -204,6 +214,13 @@ function beginStroke(e, hit) {
   if (tool === 'eye') {
     clay.pushUndo(); const n = hit.n, ok = clay.addEye(hit.p.clone().addScaledVector(n, -R * 0.15), n, R)
     if (ok) { rebuildEyes(); sfx('plop', { vol: 0.5, rate: 1.4 }); updateUndo() } else clay.undo.pop()
+    stroke = null; return
+  }
+  if (tool === 'mouth') {
+    clay.pushUndo(); const n = hit.n, old = clay.eyes.find(e => e.m && e.p.distanceTo(hit.p) < e.r * 1.5); let ok = true
+    // 貼ってある口に触ると、次の形に替わる
+    if (old) old.m = old.m % MOUTHS + 1; else ok = clay.addEye(hit.p.clone().addScaledVector(n, -R * 0.15), n, R, mouthK++ % MOUTHS + 1)
+    if (ok) { rebuildEyes(); sfx('splat', { vol: 0.35, rate: 1.4 }); updateUndo() } else clay.undo.pop()
     stroke = null; return
   }
   if (tool === 'cut') { stroke.cut = true; return }
@@ -289,8 +306,8 @@ function birth() {
   creatures = out.creatures.map(b => {
     const c = new Creature(b, makeClayMaterial(), { onEvent: (t, k) => onCreatureEvent(t, k, c) })
     scene.add(c.group)
-    const specs = b.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r }))
-    c.attachEyes(specs.map(sp => makeEye(sp.r)), specs)
+    const specs = b.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m }))
+    c.attachEyes(specs.map(face), specs)
     c.birth(); return c
   })
   $('hint').style.opacity = 0
@@ -311,6 +328,11 @@ function back() {
   exposure(1)
 }
 $('go').onclick = () => { Snd.init(); birth() }
+$('bX').onclick = () => {
+  const m = Store.get(curId), n = m ? nameOf(m) : '', l = m ? m.legs : 0
+  const text = lang === 'ko' ? `찰흙을 빚어 “${n}” 완성! ${l ? `다리 ${l}개로` : '다리도 없는데'} 움직이기 시작했다\n#粘土生物遊戯` : lang === 'ja' ? `粘土をこねて「${n}」を作ったら、${l ? `足${l}本で` : '足がないのに'}動き出した\n#粘土生物遊戯` : `I sculpted a clay pet called ${n} and it came to life${l ? ` on ${l} leg${l > 1 ? 's' : ''}` : ' with no legs'}\n#粘土生物遊戯`
+  window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tom3games.com/play/clay-pet/'), '_blank', 'noopener')
+}
 $('bAgain').onclick = () => { Snd.init(); back() }
 function onCreatureEvent(type, k, c) {
   if (mode === 'birth' && c) { if (type === 'alive') say(c, 'happy'); else if (type === 'fall') say(c, 'yelp') }
@@ -327,7 +349,7 @@ const PALBG = new THREE.Color('#efe5d6')
 let curId = null, saving = Promise.resolve(), voicesNow = []
 function say(c, mood, vol) { const i = creatures.indexOf(c); if (i >= 0 && voicesNow[i] && cry(voicesNow[i], mood, vol)) c.puff = 1 }
 const allVoices = () => Store.list().flatMap(m => m.voices)
-const NAME = { ja: [['もち', 'ぷに', 'こね', 'ぽて', 'むぎ', 'だま', 'ぺた', 'ころ', 'ふに', 'どろ', 'もこ', 'べこ', 'ねり', 'まめ'], ['お', 'すけ', 'まる', 'たろう', 'りん', 'ぞう', 'っち', 'みん', 'のしん', 'ぽん']], en: [['Mochi', 'Puni', 'Kone', 'Pote', 'Mugi', 'Dama', 'Peta', 'Koro', 'Funi', 'Doro', 'Moko', 'Beko', 'Neri', 'Mame'], ['o', 'suke', 'maru', 'taro', 'rin', 'zo', 'chi', 'min', 'noshin', 'pon']] }
+const NAME = { ja: [['もち', 'ぷに', 'こね', 'ぽて', 'むぎ', 'だま', 'ぺた', 'ころ', 'ふに', 'どろ', 'もこ', 'べこ', 'ねり', 'まめ'], ['お', 'すけ', 'まる', 'たろう', 'りん', 'ぞう', 'っち', 'みん', 'のしん', 'ぽん']], en: [['Mochi', 'Puni', 'Kone', 'Pote', 'Mugi', 'Dama', 'Peta', 'Koro', 'Funi', 'Doro', 'Moko', 'Beko', 'Neri', 'Mame'], ['o', 'suke', 'maru', 'taro', 'rin', 'zo', 'chi', 'min', 'noshin', 'pon']], ko: [['모찌', '푸니', '코네', '포테', '무기', '다마', '페타', '코로', '후니', '도로', '모코', '베코', '네리', '마메'], ['오', '스케', '마루', '타로', '린', '조', '치', '밍', '노신', '퐁']] }
 const nameOf = m => m.call || NAME[lang][0][m.nm[0]] + NAME[lang][1][m.nm[1]]
 // 生まれた時に自動で残す。同じ形のまま動かし直した子は増やさない（声も同じ）
 function remember(built) {
@@ -379,12 +401,12 @@ function spawn(m, b) {
   const tmp = Store.unpack(b, new Clay(b.n), THREE), out = rigClay(tmp, {})
   return out.creatures.map((q, i) => {
     const c = new Creature(q, makeClayMaterial(), { onEvent: (t, k) => { if (mode !== 'park') return; if (t === 'fall') { P.say('yelp'); sfx('splat', { vol: 0.5, rate: 0.85 }) } else if (t === 'step') sfx('plop', { vol: 0.05 + 0.06 * k, rate: 0.75, jitter: 0.1 }) } })
-    scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r })); c.attachEyes(sp.map(x => makeEye(x.r)), sp)
+    scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m })); c.attachEyes(sp.map(face), sp)
     const P = new Pet(c, m.voices[i] || m.voices[0], (m.seed + i * 7919) >>> 0, world, cry); P.metaId = m.id; return P
   })
 }
 function setWorld(kind) {
-  if (world) { const pets = world.pets; world.dispose(); world = null; for (const p of pets) { p.g = null; p.release(); p.el = p.vy = 0 } }
+  if (world) { const pets = world.pets; world.dispose(); world = null; for (const p of pets) { p.g = null; p.release(); p.el = p.vy = 0; p.bag = []; p.cnt = 0 } }
   world = new World(scene, kind, FLOOR, { sfx }); world.cam = camera.position
   for (const p of parkPets) { p.w = world; p.last = '' } world.pets = parkPets
   const a = world.look.amb; Snd.loop('amb', a[0], a[1], 0.8)
@@ -427,8 +449,10 @@ function stepPark(dt) {
 function tap(x, y) {
   const r = rayAt(x, y), o = r.origin, d = r.direction, list = mode === 'park' ? parkPets.map(p => ({ p, c: p.c, el: p.el })) : mode === 'birth' ? creatures.filter(c => c.state !== 'birth').map(c => ({ c, el: 0 })) : []
   let best = null, bt = 1e9, v = new THREE.Vector3()
-  for (const q of list) { const g = q.c.mesh.geometry.attributes.position, n = g.count; for (let i = 0; i < n; i += 5) { v.fromBufferAttribute(g, i); q.c.mesh.applyBoneTransform(i, v); v.y += q.el; const t = v.clone().sub(o).dot(d); if (t > 0 && t < bt && o.clone().addScaledVector(d, t).distanceTo(v) < 0.14) { bt = t; best = q } } }
+  for (const q of list) { const g = q.c.mesh.geometry.attributes.position, n = g.count; for (let i = 0; i < n; i += 5) { v.fromBufferAttribute(g, i); q.c.mesh.applyBoneTransform(i, v); v.applyMatrix4(q.c.group.matrixWorld); const t = v.clone().sub(o).dot(d); if (t > 0 && t < bt && o.clone().addScaledVector(d, t).distanceTo(v) < 0.14) { bt = t; best = q } } }
   if (best) { if (best.p) best.p.poke(); else say(best.c, 'happy'); return }
+  // 遊具を触ると、そこで遊ぶ
+  if (mode === 'park' && world) { let s = null, sd = 0.95; for (const q of world.spots) { v.set(q.x, FLOOR + 0.9, q.z); const t = v.clone().sub(o).dot(d), e = o.clone().addScaledVector(d, t).distanceTo(v); if (t > 0 && e < sd) { sd = e; s = q } } if (s && world.free(s.act)) { sfx('sq', { vol: 0.25, rate: 1.2 }); parkPets[0].force(s.act); return } }
   if (mode === 'park' && world) { const t = (FLOOR - o.y) / d.y; if (t > 0) { const q = o.clone().addScaledVector(d, t); if (Math.hypot(q.x, q.z) < PARK_R + 1.5) { world.throwBall(q.x, q.z, camera.position); sfx('sq', { vol: 0.25, rate: 1.2 }); parkPets[0].force('kick') } } }
 }
 $('scn').onclick = e => { const b = e.target.closest('button'); if (!b || !parkMeta || b.dataset.k === world.kind) return; parkMeta.scene = b.dataset.k; Store.save(parkMeta); setWorld(b.dataset.k) }
@@ -486,6 +510,7 @@ function build(spec) {
   for (const s of spec) {
     if (s.ball) clay.addBall(s.ball[0], s.ball[1], s.ball[2], s.ball[3], 0.1, s.col)
     else if (s.limb) { clay.snapF.set(clay.f); clay.snapC.set(clay.c); const a = s.limb; clay.opAdd(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], 0.1, s.col || clay.color) }
+    else if (s.mouth) clay.addEye(new THREE.Vector3(s.mouth[0], s.mouth[1], s.mouth[2]), new THREE.Vector3(s.mouth[3], s.mouth[4], s.mouth[5]).normalize(), s.mouth[6], s.mouth[7])
     else if (s.eye) clay.addEye(new THREE.Vector3(s.eye[0], s.eye[1], s.eye[2]), new THREE.Vector3(s.eye[3], s.eye[4], s.eye[5]).normalize(), s.eye[6])
   }
   clay.dirtyAll(); clay.remesh(999); rebuildEyes(); updateUndo()
@@ -512,7 +537,7 @@ window.cp = {
   comps: () => labelComponents(clay).comps.map(c => c.count), applyCamera, project(p) { const v = p.clone().project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight] }, rebuildEyes,
 }
 // ---- 題名の画面: 見本の生き物を置いておき、始めたら丸い粘土に戻す ----
-const DEMO = [{ ball: [0, 1.0, 0, 0.62] }, ...[[-0.35, 0.3], [0.35, 0.3], [-0.35, -0.3], [0.35, -0.3]].map(([x, z]) => ({ limb: [x, 0.8, z, x * 1.4, 0.13, z * 1.3, 0.17, 0.145] })), { limb: [0, 1.3, 0.25, 0, 2.3, 0.55, 0.2, 0.17] }, { ball: [0, 2.4, 0.65, 0.35] }, { limb: [0, 1.0, -0.45, 0, 1.25, -1.05, 0.15, 0.09] }, { eye: [-0.15, 2.5, 0.97, 0, 0, 1, 0.1] }, { eye: [0.15, 2.5, 0.97, 0, 0, 1, 0.1] }]
+const DEMO = [{ ball: [0, 1.0, 0, 0.62] }, ...[[-0.35, 0.3], [0.35, 0.3], [-0.35, -0.3], [0.35, -0.3]].map(([x, z]) => ({ limb: [x, 0.8, z, x * 1.4, 0.13, z * 1.3, 0.17, 0.145] })), { limb: [0, 1.3, 0.25, 0, 2.3, 0.55, 0.2, 0.17] }, { ball: [0, 2.4, 0.65, 0.35] }, { limb: [0, 1.0, -0.45, 0, 1.25, -1.05, 0.15, 0.09] }, { eye: [-0.15, 2.5, 0.97, 0, 0, 1, 0.1] }, { eye: [0.15, 2.5, 0.97, 0, 0, 1, 0.1] }, { mouth: [0, 2.27, 0.965, 0, -0.35, 1, 0.1, 2] }]
 function startGame() { Snd.init(); resetClay(); cam.yaw = 0.45; cam.dist = fitDist(); $('vTitle').hidden = true; $('ui').hidden = false; frameTitle(); bookButtons() }
 $('bStart').onclick = startGame
 if (qs.get('shot')) startGame(); else { build(DEMO); cam.yaw = 0.4; cam.dist = fitDist() * (innerWidth > innerHeight ? 1.35 : 1.45) }
