@@ -78,6 +78,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .pname{flex:1;min-width:0;text-align:center;background:rgba(255,250,241,.82);border-radius:3px;padding:3px 2px 5px;max-width:190px;margin:0 auto}
 #pkName{display:block;width:100%;border:0;background:none;padding:2px 0;margin:0;font:inherit;font-size:20px;font-weight:800;line-height:1.2;text-align:center;color:var(--ink);-webkit-user-select:text;user-select:text;border-radius:8px;outline:0}
 #pkName:focus{background:rgba(255,252,246,.9)}
+#pkLove{display:flex;justify-content:center;gap:3px;margin-top:3px}
+#pkLove svg{display:block;width:14px;height:14px;fill:#e3d3c0}
+#pkLove .on svg{fill:#df6f7e}
 #pkSub{font-size:12px;color:#5a4c41;letter-spacing:.04em}
 #scn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 14px);display:flex;padding:5px;border-radius:24px 26px 25px 27px;background:rgba(255,252,246,.92);box-shadow:0 6px 20px rgba(80,55,35,.18)}
 #meal{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 80px);display:flex;gap:10px;justify-content:center}
@@ -128,16 +131,16 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   <div id="post" hidden><div class="two"><button id="bAgain"></button><span class="pair"><button id="bBook"></button><button id="bX"></button></span></div></div>
 </div>
 <section id="vPark" hidden>
-  <div class="ptop"><button id="pkBack" class="round"></button><div class="pname"><input id="pkName" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span id="pkSub"></span></div><button id="pkDel" class="round"></button><button id="pkSnd" class="round"></button></div>
+  <div class="ptop"><button id="pkBack" class="round"></button><div class="pname"><input id="pkName" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span id="pkSub"></span><span id="pkLove" role="img"></span></div><button id="pkDel" class="round"></button><button id="pkSnd" class="round"></button></div>
   <div id="meal"></div>
   <div id="scn"></div>
 </section>
 <section id="vBook" class="view" hidden><header><b id="bkT"></b><button id="bkX" class="round"></button></header><div id="shelf"></div></section>
 <section id="vBye" class="view" hidden><div><p id="byeT"></p><button id="byeY"></button><button id="byeN"></button></div></section>
 <div id="load"><b></b><span>CLAY PET</span></div>
-<script src="support.js?v=6" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
-<script src="sfx.js?v=6"></script>
-<script type="module" src="game.js?v=6"></script>
+<script src="support.js?v=7" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
+<script src="sfx.js?v=7"></script>
+<script type="module" src="game.js?v=7"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>

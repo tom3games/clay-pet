@@ -1,8 +1,8 @@
 // 図鑑の遊び場: 草原・公園・砂浜・雪。置いてある物もペットと同じ粘土の作り方（Clay）で作る
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=6'
-import { rng } from './voice.js?v=6'
-import { installPlay } from './play.js?v=6'
+import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=7'
+import { rng } from './voice.js?v=7'
+import { installPlay } from './play.js?v=7'
 
 export const KINDS = ['meadow', 'park', 'beach', 'snow']
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -60,6 +60,8 @@ const FOOD = [
   () => [...ringOf(14, (c, s) => [c * 0.75, 2 + s * 0.75, 0, c * 0.75, 2 + s * 0.75, 0, 0.42, 0.42, 0xd9a866]), ...ringOf(14, (c, s) => [c * 0.75, 2 + s * 0.75, 0.16, c * 0.75, 2 + s * 0.75, 0.16, 0.36, 0.36, 0xe994a4]), ...ringOf(7, (c, s, i) => ball(c * 0.75, 2 + s * 0.75, 0.48, 0.1, [0xfaf6ec, 0xe6c15a, 0x8fb4cf][i % 3]))],
 ]
 export const FOOD_COL = [0xd5503f, 0xfaf6ec, 0x6f9fc4, 0xe994a4], FOOD_S = 0.31
+// なでた時のハート（粘土）
+export const makeHeart = () => { const m = mesh(clayGeo('heart', [[-0.4, 2.32, 0, 0, 1.5, 0, 0.45, 0.14, 0xe8808c], [0.4, 2.32, 0, 0, 1.5, 0, 0.45, 0.14, 0xe8808c]], 44, -2)); m.castShadow = false; return m }
 export const makeFood = i => mesh(clayGeo('food' + i, FOOD[i](), 60, -2), FOOD_S)
 const mesh = (g, s = 1) => { const m = new THREE.Mesh(g, M()); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; return m }
 
@@ -216,7 +218,7 @@ export class Pet {
   *wait(s) { while (s > 0) { s -= this.dt; yield } }
   *go(f, near = 0.4, limit = 14, mul = 1) { let s = limit; for (;;) { const g = f(); if (Math.hypot(g.x - this.x, g.z - this.z) <= near) return true; if ((s -= this.dt) < 0) { this.c.ctl = {}; return false } this.c.ctl = { goal: g, near: near * 0.8, mul }; yield } }
   *wander() { const a = this.r() * TAU, d = 1 + this.r() * 4; yield* this.go(() => ({ x: Math.cos(a) * d, z: Math.sin(a) * d }), 0.4, 7); this.c.ctl = {}; yield* this.wait(0.8 + this.r()) }
-  *greet() { const q = this.w.cam, l = Math.hypot(q.x, q.z) || 1; yield* this.go(() => ({ x: q.x / l * 3.6, z: q.z / l * 3.6 }), 0.5, 8, 1.2); this.c.ctl = { face: 'cam' }; yield* this.wait(1); this.say('happy'); this.hop(2.6); yield* this.wait(0.7); this.hop(2.2); yield* this.wait(1.4) }
+  *greet() { const q = this.w.cam, l = Math.hypot(q.x, q.z) || 1; yield* this.go(() => ({ x: q.x / l * 3.6, z: q.z / l * 3.6 }), 0.5, 8, 1.2); this.c.ctl = { face: 'cam' }; yield* this.wait(1); this.say('happy'); this.heart(1); this.hop(2.6); yield* this.wait(0.7); this.hop(2.2); yield* this.wait(1.4) }
   *zoom() { const s = this.r() < 0.5 ? 1 : -1; let a = Math.atan2(this.z, this.x), t = 7; this.say('happy'); while (t > 0) { t -= this.dt; a += s * this.dt * 0.9; this.c.ctl = { goal: { x: Math.cos(a) * 3.8, z: Math.sin(a) * 3.8 }, near: 0.2, mul: 1.7 }; if (this.r() < this.dt * 1.4) this.hop(2); yield } this.c.ctl = {}; yield* this.wait(1) }
   *sleepy() { const n = this.w.nap[0]; yield* this.go(() => n, 0.8, 8); this.c.ctl = {}; yield* this.wait(0.6); this.say('sleepy'); yield* this.wait(0.8); this.c.state = 'sleep'; this.next = 1.5; yield* this.wait(6 + this.r() * 4); if (this.c.state === 'sleep') this.wake(); yield* this.wait(0.8); this.say('hi') }
   *kick() {

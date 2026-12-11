@@ -105,10 +105,23 @@ export function installPlay({ World, Pet, PROP, clayGeo, mesh, tint, M, ball, ri
       c.ctl = {}; yield* this.wait(0.3)
     },
     *munch() { const c = this.c; c.ctl = { face: 'cam' }; c.spin = 2.6; try { yield* this.wait(2.6) } finally { c.spin = 1 } },
+    // なでられている間は、こちらを向いてじっとする
+    heart() {},
+    *cuddle() { const c = this.c; c.spin = 2.4; try { while (this.rubT > 0) { this.rubT -= this.dt; c.ctl = { face: 'cam' }; yield } } finally { c.spin = 1; this.rubT = 0 } c.ctl = {}; yield* this.wait(0.3) },
+    // ひさしぶりに会えた: 走ってきて跳ねる
+    *welcome() {
+      const c = this.c; c.spin = 2.2
+      try {
+        c.ctl = { face: 'cam' }; yield* this.wait(0.5); this.say('happy'); this.hop(3); yield* this.wait(0.5)
+        yield* this.go(() => { const q = this.w.cam, l = Math.hypot(q.x, q.z) || 1; return { x: q.x / l * 2.4, z: q.z / l * 2.4 } }, 0.6, 6, 2.2)
+        c.ctl = { face: 'cam' }; for (let i = 0; i < 3; i++) { this.say('happy'); this.hop(3); this.heart(3); yield* this.wait(0.7) }
+      } finally { c.spin = 1 }
+      yield* this.wait(0.8)
+    },
     // 次の遊び: その場所の遊びを順番に。4回に1回だけ、あいさつやボール遊び
     choose() {
       const w = this.w; this.cnt++
-      if (this.cnt % 4 === 0) { const l = ['greet', 'kick', 'zoom', 'sleepy']; if (w.pets.length > 1) l.push('tag'); const k = l[Math.floor(this.r() * l.length)]; this.last = k; return this[k]() }
+      if (this.cnt % (this.fond ? 3 : 4) === 0) { const l = ['greet', 'kick', 'zoom', 'sleepy']; if (this.fond) l.push('greet', 'greet'); if (w.pets.length > 1) l.push('tag'); const k = l[Math.floor(this.r() * l.length)]; this.last = k; return this[k]() }
       if (!this.bag.length) { this.bag = ACTS[w.kind].slice(); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1));[this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]] } if (this.bag[0] === this.last) this.bag.push(this.bag.shift()) }
       let i = this.bag.findIndex(a => w.free(a)); if (i < 0) { this.last = 'kick'; return this.kick() }
       this.last = this.bag.splice(i, 1)[0]; return this[this.last]()

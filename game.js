@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=6'
-import { rigClay, labelComponents } from './rig.js?v=6'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=6'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=6'
-import { World, Pet, KINDS, R as PARK_R, makeFood, FOOD_COL, FOOD_S } from './world.js?v=6'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=6'
-import * as Store from './store.js?v=6'
+import { Clay, makeClayMaterial, L } from './clay.js?v=7'
+import { rigClay, labelComponents } from './rig.js?v=7'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=7'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=7'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=7'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=7'
+import * as Store from './store.js?v=7'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -91,9 +91,9 @@ const PAL = ['#de9a76', '#f1e6d2', '#e9a9a0', '#a8c3a0', '#8fb4cf', '#e6c15a', '
 let tool = 'pull', sizeIdx = 1, color = [222, 154, 118]
 // ---- 言葉 ----
 const TXT = {
-  ja: { s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
-  en: { s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
-  ko: { s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
+  ja: { pat: '指でなでてみて', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
+  en: { pat: 'Try petting it', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
+  ko: { pat: '손가락으로 쓰다듬어 보세요', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
 }
 let lang = (() => { const u = qs.get('lang'); if (TXT[u]) return u; try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().replace(/^(ja|ko).*/, '$1')); if (!TXT[lang]) lang = 'en'
 
@@ -162,7 +162,8 @@ canvas.addEventListener('pointerdown', e => {
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY })
   $('hint').style.opacity = 0
   if (document.activeElement === $('pkName')) $('pkName').blur()
-  if (ptrs.size >= 2) { cancelStroke(); orbit = null; startPinch(); return }
+  if (ptrs.size >= 2) { cancelStroke(); orbit = null; endRub(); startPinch(); return }
+  if (mode === 'park' && !e.button) { const q = petAt(e.clientX, e.clientY); if (q) { rub = { id: e.pointerId, q: q.p, d: 0, x: e.clientX, y: e.clientY, n: 0 }; return } }
   if (mode !== 'edit') { orbit = { id: e.pointerId, yaw: cam.yaw, pitch: cam.pitch, x: e.clientX, y: e.clientY }; return }
   const hit = clay.pick(rayAt(e.clientX, e.clientY).origin.clone(), rayAt(e.clientX, e.clientY).direction.clone())
   const onClay = hit && hit.kind === 'clay', onTable = hit && hit.kind === 'table'
@@ -175,12 +176,14 @@ canvas.addEventListener('pointermove', e => {
   if (!p) { hover(e); return }
   p.x = e.clientX; p.y = e.clientY
   if (ptrs.size >= 2) { updatePinch(); return }
+  if (rub && rub.id === e.pointerId) { rubMove(e.clientX, e.clientY); return }
   if (orbit && orbit.id === e.pointerId) { cam.yaw = orbit.yaw - (e.clientX - orbit.x) * 0.0075; cam.pitch = Math.max(0.08, Math.min(1.45, orbit.pitch + (e.clientY - orbit.y) * 0.0075)); cam.goal = null }
 })
 const up = e => {
   if (!ptrs.has(e.pointerId)) return
   const pt = ptrs.get(e.pointerId), tapped = mode !== 'edit' && !pinch && e.type === 'pointerup' && Math.hypot(e.clientX - pt.x0, e.clientY - pt.y0) < 10
   ptrs.delete(e.pointerId)
+  if (rub && rub.id === e.pointerId) endRub()
   if (tapped) tap(e.clientX, e.clientY)
   if (ptrs.size < 2) pinch = null
   if (orbit && orbit.id === e.pointerId) orbit = null
@@ -404,7 +407,7 @@ function spawn(m, b) {
   return out.creatures.map((q, i) => {
     const c = new Creature(q, makeClayMaterial(), { onEvent: (t, k) => { if (mode !== 'park') return; if (t === 'fall') { P.say('yelp'); sfx('splat', { vol: 0.5, rate: 0.85 }) } else if (t === 'step') sfx('plop', { vol: 0.05 + 0.06 * k, rate: 0.75, jitter: 0.1 }) } })
     scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m })); c.attachEyes(sp.map(face), sp)
-    const P = new Pet(c, m.voices[i] || m.voices[0], (m.seed + i * 7919) >>> 0, world, cry); P.metaId = m.id; return P
+    const P = new Pet(c, m.voices[i] || m.voices[0], (m.seed + i * 7919) >>> 0, world, cry); P.metaId = m.id; P.heart = n => hearts(P, n); P.fond = loveLv(m) >= 3; return P
   })
 }
 function setWorld(kind) {
@@ -425,7 +428,10 @@ async function openPark(id) {
     foodTray(); $('pkName').value = nameOf(m); $('pkSub').textContent = TXT[lang].sub(m.legs, new Date(m.at))
     setWorld(m.scene); parkPets = world.pets = spawn(m, b)
     const c = parkPets[0]; parkPets.forEach((p, i) => p.at(i * 1.2 - 0.3, 0.6 - i * 0.5)); Object.assign(cam, { yaw: 0.4, pitch: 0.36, dist: Math.max(10.5, Math.min(16, fitDist() * 1.42)), tx: 0, ty: 0.9, tz: 0.4 })
-    c.say('happy')
+    const was = m.seen || m.at, gap = Date.now() - was, T = TXT[lang], days = Math.floor(gap / 864e5); m.seen = Date.now(); Store.save(m); drawLove()
+    if (gap > 36e5) { c.at(-Math.sin(0.4) * 3.6, -Math.cos(0.4) * 3.6); c.force('welcome') } else c.say('happy')
+    const note = days > 0 ? T.met(days) : !m.love ? T.pat : ''
+    if (note) { $('pkSub').textContent = note; setTimeout(() => { if (parkMeta === m) $('pkSub').textContent = TXT[lang].sub(m.legs, new Date(m.at)) }, 5000) }
   } finally { parkBusy = false }
   // 図鑑にほかの子がいれば、2匹まで遊びに来る
   const others = Store.list().filter(x => x.id !== id).sort(() => Math.random() - 0.5).slice(0, 2)
@@ -438,14 +444,14 @@ async function openPark(id) {
 function dropPet(p) { scene.remove(p.c.group); p.c.mesh.geometry.dispose(); p.c.mesh.material.dispose(); p.c.skeleton.dispose() }
 function closePark() {
   if (mode !== 'park') return
-  noFood(); saveName(); for (const p of parkPets) dropPet(p); parkPets = []; world.pets = []; world.dispose(); world = null; parkMeta = null; Snd.loop('amb', null)
+  endRub(); saveLove(); noFood(); clearHearts(); saveName(); for (const p of parkPets) dropPet(p); parkPets = []; world.pets = []; world.dispose(); world = null; parkMeta = null; Snd.loop('amb', null)
   Object.assign(cam, camKeep); wide(false); studio(true); $('vPark').hidden = true; $('ui').hidden = !!$('vTitle').dataset.was; $('vTitle').hidden = !$('vTitle').dataset.was
   mode = bookFrom; frameTitle(); openBook()
 }
 function stepPark(dt) {
   if (!world || !parkPets.length) return; const p = parkPets[0], k = Math.min(1, dt * 2)
   if (!pinch) { cam.tx += (p.x * 0.8 - cam.tx) * k; cam.tz += (p.z * 0.8 - cam.tz) * k; cam.ty += (Math.max(0.8, p.c.d.H * 0.45) + p.el * 0.4 - cam.ty) * k }
-  cam.pitch = Math.max(0.2, cam.pitch); world.step(dt, camera.position, { x: p.x, z: p.z }); stepFood(dt)
+  cam.pitch = Math.max(0.2, cam.pitch); world.step(dt, camera.position, { x: p.x, z: p.z }); stepFood(dt); stepHearts(dt)
 }
 // ---- ごはん: 下の皿から引っぱって、口の近くまで持っていくと食べる。離すと地面に落ちて食べに来る ----
 const fv = new THREE.Vector3(), fm = new THREE.Vector3()
@@ -503,17 +509,63 @@ function stepFood(dt) {
     mouthOf(t.pet, M); M.add(fv.copy(camera.position).sub(M).normalize().multiplyScalar(0.36)); t.p.lerp(M, 1 - Math.exp(-14 * dt)); t.m.quaternion.copy(camera.quaternion)
     const n = Math.floor((t.t - 0.55) / 0.34); t.m.scale.setScalar(FOOD_S * [1, 0.8, 0.58, 0.36, 0.001][Math.max(0, Math.min(4, t.n))])
     if (n >= 0 && n >= t.n && t.n < 4) { t.n++; t.pet.c.puff = 0.9; sfx('bite', { vol: 0.5, rate: 0.9, jitter: 0.12 }); world.burst(t.p.x, t.p.y - FLOOR, t.p.z, FOOD_COL[t.k], 4, 1.4, 0.04) }
-    if (t.n >= 4 && t.t > 2.1) { const q = t.pet; noFood(); q.say('happy'); q.hop(3); return }
+    if (t.n >= 4 && t.t > 2.1) { const q = t.pet; noFood(); q.say('happy'); q.hop(3); hearts(q, 3); addLove(q, 3); saveLove(); return }
   }
   if (!t.done) for (const q of parkPets) for (const e of q.c.eyes) if (!e.g.userData.mouth) { e.target.copy(t.p); e.next = 0.3 }
 }
 function eat(t, q) { t.st = 'eat'; t.pet = q; t.t = 0; t.done = true; if (q.c.state === 'sleep') q.wake(); if (!q.held) q.force('munch') }
-// 触る: 生き物なら鳴いて跳ねる。地面ならそこへボールを投げる
-function tap(x, y) {
+function petAt(x, y) {
   const r = rayAt(x, y), o = r.origin, d = r.direction, list = mode === 'park' ? parkPets.map(p => ({ p, c: p.c, el: p.el })) : mode === 'birth' ? creatures.filter(c => c.state !== 'birth').map(c => ({ c, el: 0 })) : []
   let best = null, bt = 1e9, v = new THREE.Vector3()
   for (const q of list) { const g = q.c.mesh.geometry.attributes.position, n = g.count; for (let i = 0; i < n; i += 5) { v.fromBufferAttribute(g, i); q.c.mesh.applyBoneTransform(i, v); v.applyMatrix4(q.c.group.matrixWorld); const t = v.clone().sub(o).dot(d); if (t > 0 && t < bt && o.clone().addScaledVector(d, t).distanceTo(v) < 0.14) { bt = t; best = q } } }
-  if (best) { if (best.p) best.p.poke(); else say(best.c, 'happy'); return }
+  return best
+}
+// ---- なでる・なつく ----
+let rub = null, loveDirty = new Set(); const heartPool = [], heartsOn = []
+const LOVE = [6, 25, 60, 120, 220], loveLv = m => LOVE.filter(n => (m.love || 0) >= n).length
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5C5 15.3 3 12 3 8.600 3 5.900 5 4 7.400 4c2 0 3.600 1.100 4.600 3 1-1.900 2.600-3 4.600-3C19 4 21 5.900 21 8.600c0 3.400-2 6.700-9 11.900z"/></svg>'
+function drawLove() { const n = loveLv(parkMeta); $('pkLove').innerHTML = LOVE.map((_, i) => `<i class="${i < n ? 'on' : ''}">${HEART}</i>`).join(''); $('pkLove').setAttribute('aria-label', `${TXT[lang].love} ${n}/5`) }
+function hearts(q, n) {
+  for (let i = 0; i < n && heartsOn.length < 40; i++) {
+    const m = heartPool.pop() || makeHeart(), w = q.c.d.Rb * q.s, P = new THREE.Vector3(q.x, FLOOR + q.el + q.c.d.H * q.s, q.z), rt = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+    P.addScaledVector(rt, (Math.random() - 0.5) * w * 2.2); P.y += Math.random() * w * 0.5; P.addScaledVector(fv.copy(camera.position).sub(P).normalize(), w * 0.3)
+    m.position.copy(P); m.scale.setScalar(0.001); scene.add(m); heartsOn.push({ m, t: -i * 0.07, life: 1.2 + Math.random() * 0.4, s: 0.15 + Math.random() * 0.07, ph: Math.random() * 6.28, rt })
+  }
+}
+function stepHearts(dt) {
+  for (let i = heartsOn.length - 1; i >= 0; i--) {
+    const h = heartsOn[i]; h.t += dt; if (h.t < 0) continue; const u = h.t / h.life
+    if (u >= 1) { scene.remove(h.m); heartPool.push(h.m); heartsOn.splice(i, 1); continue }
+    h.m.position.y += dt * 1.05 * (1 - u * 0.4); h.m.position.addScaledVector(h.rt, Math.cos(h.t * 5 + h.ph) * dt * 0.3)
+    const k = u < 0.16 ? u / 0.16 * 1.25 : u < 0.28 ? 1.25 - (u - 0.16) / 0.12 * 0.25 : u > 0.72 ? (1 - u) / 0.28 : 1
+    h.m.scale.setScalar(Math.max(0.001, h.s * k)); h.m.quaternion.copy(camera.quaternion); h.m.rotateZ(Math.sin(h.t * 5 + h.ph) * 0.22)
+  }
+}
+function clearHearts() { for (const h of heartsOn) { scene.remove(h.m); heartPool.push(h.m) } heartsOn.length = 0 }
+// なでて増えるのは1日20まで（ハートは何度でも出る）。下がることはない
+function addLove(q, n, daily) {
+  const m = Store.get(q.metaId); if (!m) return
+  if (daily) { const d = new Date().toDateString(); if (m.day !== d) { m.day = d; m.dayN = 0 } if (m.dayN >= 20) return; m.dayN += n }
+  const a = loveLv(m); m.love = (m.love || 0) + n; loveDirty.add(m.id); const b = loveLv(m); q.fond = b >= 3
+  if (b > a) { hearts(q, 14); sfx('ding', { vol: 0.35, rate: 1.15 }); q.hop(3); if (m === parkMeta) drawLove() }
+}
+function saveLove() { for (const id of loveDirty) { const m = Store.get(id); if (m) Store.save(m) } loveDirty.clear() }
+function endRub() { if (rub && rub.n) saveLove(); rub = null }
+function rubMove(x, y) {
+  const s = Math.hypot(x - rub.x, y - rub.y), q = rub.q; rub.x = x; rub.y = y; if (mode !== 'park' || !parkPets.includes(q)) { rub = null; return }
+  // 体の上をこすっている分だけ数える
+  const a = px(fm.set(q.x, FLOOR + q.el + q.c.d.H * 0.5 * q.s, q.z)), b = px(fm.set(q.x, FLOOR + q.el + q.c.d.H * q.s, q.z)), rad = Math.max(56, Math.hypot(a.x - b.x, a.y - b.y) * 1.5)
+  if (Math.hypot(x - a.x, y - a.y) > rad) return
+  rub.d += Math.min(s, 60); if (rub.d < 48) return; rub.d = 0; rub.n++
+  q.rubT = 1.1; q.c.cozy = 1; q.c.puff = Math.max(q.c.puff, 0.45); hearts(q, 1); sfx('sq', { vol: 0.18, rate: 1.5, jitter: 0.12 })
+  if (q.c.state === 'alive' && !q.held && !q.dining && q.last !== 'munch' && !(q.g && q.last === 'cuddle')) q.force('cuddle')
+  if (q.c.state !== 'sleep' && rub.n % 4 === 1) q.say('happy', 0.5)
+  addLove(q, 1, true)
+}
+// 触る: 生き物なら鳴いて跳ねる。地面ならそこへボールを投げる
+function tap(x, y) {
+  const best = petAt(x, y), r = rayAt(x, y), o = r.origin, d = r.direction, v = new THREE.Vector3()
+  if (best) { if (best.p) { best.p.poke(); hearts(best.p, 1); addLove(best.p, 1, true); saveLove() } else say(best.c, 'happy'); return }
   // 遊具を触ると、そこで遊ぶ
   if (mode === 'park' && world) { let s = null, sd = 0.95; for (const q of world.spots) { v.set(q.x, FLOOR + 0.9, q.z); const t = v.clone().sub(o).dot(d), e = o.clone().addScaledVector(d, t).distanceTo(v); if (t > 0 && e < sd) { sd = e; s = q } } if (s && world.free(s.act)) { sfx('sq', { vol: 0.25, rate: 1.2 }); parkPets[0].force(s.act); return } }
   if (mode === 'park' && world) { const t = (FLOOR - o.y) / d.y; if (t > 0) { const q = o.clone().addScaledVector(d, t); if (Math.hypot(q.x, q.z) < PARK_R + 1.5) { world.throwBall(q.x, q.z, camera.position); sfx('sq', { vol: 0.25, rate: 1.2 }); parkPets[0].force('kick') } } }
@@ -593,7 +645,7 @@ function simulate(sec, dt = 1 / 60) {
   })
   return creatures.map((c, k) => ({ metrics: { ...c.metrics }, state: c.state, falls: c.falls, mode: c.d.mode, legs: c.d.nLeg, counts: c.d.counts, branches: c.d.branchesFound, chains: c.d.chainsTotal, trk: tr[k], pos: [c.rootPos.x, c.rootPos.y, c.rootPos.z].map(v => +v.toFixed(3)), corr: +(c.corr || 0).toFixed(3), fwd: c.d.how }))
 }
-window.cp = {
+window.cp = { FL: FLOOR, petAt, get rub() { return rub },
   Store, openBook, openPark, closePark, get world() { return world }, get pets() { return parkPets }, get voices() { return voicesNow }, cry, tap, stepPark, makeVoice,
   clay, THREE, scene, camera, renderer, cam, build, birth, back, simulate, resetClay, frameStats, get fps() { return fps }, get frameMs() { return frameMs },
   mouth: (i, v) => mouthOf(parkPets[i], v), newFood, get treat() { return world && world.treat },

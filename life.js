@@ -1,6 +1,6 @@
 // 生き物の動き: 足の IK と歩く順番、支える足と重心で傾く・転ぶ、長い枝は遅れて揺れる、目は貼った骨に付いて行く
 import * as THREE from './vendor/three.module.min.js'
-import { poseMouth, mouthQuat } from './mouth.js?v=6'
+import { poseMouth, mouthQuat } from './mouth.js?v=7'
 
 const UP = new THREE.Vector3(0, 1, 0)
 const TAU = Math.PI * 2
@@ -474,6 +474,7 @@ export class Creature {
       let openT = 1
       if (this.state === 'birth') { const t = this.stT; openT = t < 1.6 ? 0 : t < 2.6 ? 0 : clamp((t - 2.6) / 0.5, 0, 1) }
       if (this.state === 'sleep') openT = 0
+      if (this.cozy > 0 && !u.mouth) { this.cozy -= dt / Math.max(1, this.eyes.length); openT = Math.min(openT, 0.12) }
       e.open += (openT - e.open) * Math.min(1, dt * 10)
       u.nextBlink -= dt; let blink = 0; if (u.nextBlink < 0) { u.blink = 0.14; u.nextBlink = 1.5 + rnd() * 4 }
       if (u.blink > 0) { u.blink -= dt; blink = Math.sin(clamp(u.blink / 0.14, 0, 1) * Math.PI) }
