@@ -1,6 +1,6 @@
 // 形から骨組みを作る: 塊に分ける → 距離変換 → 胴体の中心 → 測地線で突起を検出 → 役割を推定 → 骨と重み
 import * as THREE from './vendor/three.module.min.js'
-import { surfaceNets } from './clay.js?v=9'
+import { surfaceNets } from './clay.js?v=10'
 
 // ---- 小さな二分ヒープ ----
 class Heap {

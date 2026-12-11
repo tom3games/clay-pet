@@ -1,11 +1,12 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=9'
-import { rigClay, labelComponents } from './rig.js?v=9'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=9'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=9'
-import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=9'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=9'
-import * as Store from './store.js?v=9'
+import { Clay, makeClayMaterial, L } from './clay.js?v=10'
+import { rigClay, labelComponents } from './rig.js?v=10'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=10'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=10'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=10'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=10'
+import * as Store from './store.js?v=10'
+import * as Link from './link.js?v=10'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -92,17 +93,17 @@ const PAL = ['#de9a76', '#f1e6d2', '#e9a9a0', '#a8c3a0', '#8fb4cf', '#e6c15a', '
 let tool = 'pull', erasing = false, sizeIdx = 1, color = [222, 154, 118]
 // ---- 言葉 ----
 const TXT = {
-  ja: { pat: '指でなでてみて', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', rm: '消す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
-  en: { pat: 'Try petting it', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', rm: 'Remove', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
-  ko: { pat: '손가락으로 쓰다듬어 보세요', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', rm: '지우기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
+  ja: { mvO: 'アプリへ引っ越し', mvI: 'ウェブの子を呼ぶ', mvOT: 'このコードをアプリに入れる', mvIT: 'ウェブで出したコード', mvGo: '呼ぶ', mvOn: '7日間使える', mvW: '準備中', mvN: n => n ? `${n}匹やってきた` : 'もうみんないる', mvE: { none: 'コードが違うか、7日を過ぎた', slow: '少し待ってからもう一度', net: 'つながらなかった', big: '多すぎて送れなかった', empty: 'まだ誰もいない' }, pat: '指でなでてみて', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', rm: '消す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
+  en: { mvO: 'Move to app', mvI: 'From the web', mvOT: 'Type this code in the app', mvIT: 'Code from the web', mvGo: 'Bring', mvOn: 'Good for 7 days', mvW: 'One moment', mvN: n => n ? `${n} pet${n > 1 ? 's' : ''} moved in` : 'Everyone is already here', mvE: { none: 'Wrong or expired code', slow: 'Wait a little and try again', net: 'No connection', big: 'Too many pets to send', empty: 'No pets yet' }, pat: 'Try petting it', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', rm: 'Remove', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
+  ko: { mvO: '앱으로 이사', mvI: '웹에서 데려오기', mvOT: '이 코드를 앱에 입력', mvIT: '웹에서 받은 코드', mvGo: '데려오기', mvOn: '7일 동안 사용 가능', mvW: '잠시만', mvN: n => n ? `${n}마리가 이사 왔어요` : '이미 모두 있어요', mvE: { none: '코드가 다르거나 만료됐어요', slow: '잠시 후 다시 시도', net: '연결되지 않았어요', big: '너무 많아서 보낼 수 없어요', empty: '아직 아무도 없어요' }, pat: '손가락으로 쓰다듬어 보세요', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', rm: '지우기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
 }
 let lang = (() => { const u = qs.get('lang'); if (TXT[u]) return u; try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().replace(/^(ja|ko).*/, '$1')); if (!TXT[lang]) lang = 'en'
 
 function applyLang() {
   const T = TXT[lang]; document.documentElement.lang = lang; document.title = T.title
-  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bX', 'x'], ['bBook0', 'book'], ['bkT', 'book'], ['byeY', 'byeY'], ['byeN', 'byeN']]) $(id).textContent = T[k]
+  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bX', 'x'], ['bBook0', 'book'], ['bkT', 'book'], ['bkMove', window.ClayApp ? 'mvI' : 'mvO'], ['byeY', 'byeY'], ['byeN', 'byeN']]) $(id).textContent = T[k]
   $('bRm').innerHTML = `${svgi('erase')}<span>${T.rm}</span>`
-  for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd'], ['bShelf', 'book'], ['pkBack', 'book'], ['pkSnd', 'snd'], ['pkDel', 'del'], ['pkName', 'name'], ['bkX', 'close']]) $(id).setAttribute('aria-label', T[k])
+  for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd'], ['bShelf', 'book'], ['pkBack', 'book'], ['pkSnd', 'snd'], ['pkDel', 'del'], ['pkName', 'name'], ['bkX', 'close'], ['mvX', 'close']]) $(id).setAttribute('aria-label', T[k])
   $('bLang').innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/></svg>${{ ja: 'JA', en: 'EN', ko: '한국' }[lang]} ▾`; $('bLang').setAttribute('aria-label', 'Language')
   document.querySelectorAll('#langMenu button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang)))
   document.querySelectorAll('#tools button').forEach((b, i) => { b.querySelector('span').textContent = T.tools[i]; b.setAttribute('aria-label', T.tools[i]) })
@@ -117,7 +118,7 @@ $('tools').innerHTML = TOOLS.map(t => `<button data-t="${t[0]}" aria-label="${t[
 $('pal').innerHTML = PAL.map((c, i) => `<button data-c="${i}" style="background:${c}" aria-label="色${i + 1}"></button>`).join('')
 $('bUndo').innerHTML = svgi('undo')
 function setSndIcon() { $('pkSnd').innerHTML = $('bSnd').innerHTML = svgi(muted ? 'sndoff' : 'snd') }
-$('bShelf').innerHTML = svgi('shelf'); $('pkBack').innerHTML = svgi('backto'); $('bkX').innerHTML = svgi('x'); $('pkDel').innerHTML = svgi('bin')
+$('bShelf').innerHTML = svgi('shelf'); $('pkBack').innerHTML = svgi('backto'); $('mvX').innerHTML = $('bkX').innerHTML = svgi('x'); $('pkDel').innerHTML = svgi('bin')
 setSndIcon(); applyLang()
 // 消す: 目か口の道具の時だけ、貼った物があれば出す
 function drawRm() { const show = (tool === 'eye' || tool === 'mouth') && clay.eyes.length > 0; if (!show) erasing = false; $('bRm').hidden = !show; $('bRm').classList.toggle('on', erasing); $('bRm').setAttribute('aria-pressed', String(erasing)) }
@@ -417,6 +418,24 @@ async function openBook() {
 function closeBook() { $('vBook').hidden = true; mode = bookFrom; frameTitle(); bookButtons() }
 $('bBook0').onclick = $('bShelf').onclick = $('bBook').onclick = openBook
 $('bkX').onclick = closeBook
+// ---- 引っ越し: ウェブはコードを出す（アプリ公開までは ?move=1 の時だけ）、アプリはコードで呼ぶ ----
+const MOVE = window.ClayApp ? 'in' : qs.get('move') === '1' ? 'out' : '', API = qs.get('api') || window.ClayApi || 'https://pet.tom3games.com'
+let mvBusy = false
+$('bkMove').hidden = !MOVE
+$('bkMove').onclick = async () => {
+  const T = TXT[lang]; if (mvBusy) return
+  $('vMove').hidden = false; $('mvMsg').textContent = ''; $('mvIn').hidden = $('mvGo').hidden = MOVE !== 'in'; $('mvOut').hidden = MOVE !== 'out'; $('mvT').textContent = MOVE === 'in' ? T.mvIT : T.mvOT; $('mvGo').textContent = T.mvGo
+  if (MOVE === 'in') { $('mvIn').value = ''; $('mvIn').focus(); return }
+  mvBusy = true; $('mvOut').textContent = ''; $('mvMsg').textContent = T.mvW
+  try { const c = await Link.send(API, Store, nameOf); $('mvOut').textContent = c.slice(0, 4) + ' ' + c.slice(4); $('mvMsg').textContent = T.mvOn } catch (e) { $('mvMsg').textContent = T.mvE[e.message] || T.mvE.net } finally { mvBusy = false }
+}
+$('mvGo').onclick = async () => {
+  const T = TXT[lang], c = Link.tidy($('mvIn').value); if (mvBusy) return; if (c.length !== 8) { $('mvMsg').textContent = T.mvE.none; return }
+  mvBusy = true; $('mvIn').blur(); $('mvMsg').textContent = T.mvW
+  try { const n = await Link.receive(API, Store, c); drawShelf(); bookButtons(); $('mvMsg').textContent = T.mvN(n); if (n) sfx('ding', { vol: 0.35, rate: 1.1 }) } catch (e) { $('mvMsg').textContent = T.mvE[e.message] || T.mvE.net } finally { mvBusy = false }
+}
+$('mvIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('mvGo').click() }
+$('mvX').onclick = () => { $('vMove').hidden = true }
 
 // ---- 遊び場 ----
 function wide(on) { const v = on ? 9.5 : 3.2; Object.assign(key.shadow.camera, { left: -v, right: v, top: v, bottom: -v, far: on ? 30 : 16 }); key.shadow.camera.updateProjectionMatrix(); key.position.set(3.2, 6, 3.4).multiplyScalar(on ? 2.2 : 1) }
