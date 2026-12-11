@@ -50,7 +50,7 @@ function applyCamera() {
   camera.lookAt(cam.tx, cam.ty, cam.tz)
 }
 // 題名の画面では、生き物を題名の下（横長なら右）へずらして映す
-function frameTitle(w, h) { if ($('vTitle').hidden) camera.clearViewOffset(); else if (w > h) camera.setViewOffset(w, h, -w * 0.2, -h * 0.06, w, h); else camera.setViewOffset(w, h, 0, -h * 0.07, w, h) }
+function frameTitle(w = innerWidth, h = innerHeight) { const alive = document.body.dataset.alive === '1'; if ($('vTitle').hidden && alive) camera.setViewOffset(w, h, 0, h * (w > h ? 0.08 : 0.13), w, h); else if ($('vTitle').hidden) camera.clearViewOffset(); else if (w > h) camera.setViewOffset(w, h, -w * 0.2, -h * 0.06, w, h); else camera.setViewOffset(w, h, 0, h * 0.04, w, h) }
 function resize() {
   const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix()
   frameTitle(w, h)
@@ -282,6 +282,7 @@ function birth() {
     c.birth(); return c
   })
   $('hint').style.opacity = 0
+  document.body.dataset.alive = '1'; frameTitle()
   mode = 'birth'; birthInfo = { rigMs: performance.now() - t0, comps: out.components, dropped: out.dropped }
   clay.group.visible = false; for (const g of eyeObjs) g.visible = false
   $('tools').hidden = true; $('go').hidden = true; $('pal').hidden = true; $('top').style.display = 'none'; $('post').hidden = true
@@ -291,6 +292,7 @@ function birth() {
 }
 function back() {
   for (const c of creatures) { scene.remove(c.group); c.mesh.geometry.dispose() } creatures = []
+  document.body.dataset.alive = ''; frameTitle()
   mode = 'edit'; clay.group.visible = true; for (const g of eyeObjs) g.visible = true
   $('tools').hidden = false; $('go').hidden = false; $('top').style.display = ''; $('post').hidden = true; setTool(tool)
   exposure(1)
@@ -379,7 +381,7 @@ window.cp = {
 const DEMO = [{ ball: [0, 1.0, 0, 0.62] }, ...[[-0.35, 0.3], [0.35, 0.3], [-0.35, -0.3], [0.35, -0.3]].map(([x, z]) => ({ limb: [x, 0.8, z, x * 1.4, 0.13, z * 1.3, 0.17, 0.145] })), { limb: [0, 1.3, 0.25, 0, 2.3, 0.55, 0.2, 0.17] }, { ball: [0, 2.4, 0.65, 0.35] }, { limb: [0, 1.0, -0.45, 0, 1.25, -1.05, 0.15, 0.09] }, { eye: [-0.15, 2.5, 0.97, 0, 0, 1, 0.1] }, { eye: [0.15, 2.5, 0.97, 0, 0, 1, 0.1] }]
 function startGame() { Snd.init(); resetClay(); cam.yaw = 0.45; cam.dist = fitDist(); $('vTitle').hidden = true; $('ui').hidden = false; frameTitle() }
 $('bStart').onclick = startGame
-if (qs.get('shot')) startGame(); else { build(DEMO); cam.yaw = 0.4; cam.dist = fitDist() * (innerWidth > innerHeight ? 1.35 : 1.1) }
+if (qs.get('shot')) startGame(); else { build(DEMO); cam.yaw = 0.4; cam.dist = fitDist() * (innerWidth > innerHeight ? 1.35 : 1.45) }
 window.__clayReady = true
 setTimeout(() => $('load').classList.add('off'), 250)
 requestAnimationFrame(frame)

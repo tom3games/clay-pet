@@ -58,6 +58,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .bottomcol>*{pointer-events:auto}
 #bStart{min-width:210px;height:56px;padding:0 30px;border-radius:28px 30px 26px 31px/30px 27px 31px 28px;background:var(--ink);color:#fff8ee;font-size:18px;font-weight:600;letter-spacing:.1em;box-shadow:0 6px 18px rgba(60,40,25,.32);transition:transform .12s}
 #bStart:active{transform:scale(.96)}
+#tmSupport,#tmSupport span,#tmHome{color:var(--ink)!important;text-shadow:none!important}
+#tmSupport{background:rgba(255,252,246,.9)!important}
+#tmHome{background:none!important}
 @media (min-aspect-ratio:1/1){#vTitle h1{right:50%;left:4vw;top:30vh;font-size:min(8vw,104px)}}
 @media (max-height:480px){#vTitle h1{top:4vh;font-size:min(11vh,60px)}#vTitle h1 small{margin-top:6px;font-size:13px}}
 #cutsvg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
@@ -88,7 +91,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <div id="load"><b></b><span>CLAY PET</span></div>
 <script src="support.js?v=1" data-ja="粘土" data-en="some clay"></script>
 <script src="sfx.js?v=1"></script>
-<script type="module" src="game.js?v=1"></script>
+<script type="module" src="game.js?v=2"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>
