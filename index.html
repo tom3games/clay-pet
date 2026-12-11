@@ -45,6 +45,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #pal button.on{transform:scale(1.22);box-shadow:0 0 0 2.5px var(--ink),0 2px 8px rgba(80,55,35,.28)}
 #go{position:absolute;right:12px;bottom:calc(var(--bot) + 76px);height:44px;padding:0 20px;border-radius:22px;background:var(--ink);color:#fff8ee;font-size:15px;letter-spacing:.06em;box-shadow:0 5px 16px rgba(60,40,25,.32);transition:transform .12s}
 #go:active{transform:scale(.96)}
+#bRm{position:absolute;left:12px;bottom:calc(var(--bot) + 76px);height:44px;padding:0 16px 0 13px;border-radius:22px;display:flex;align-items:center;gap:7px;background:rgba(255,252,246,.92);box-shadow:0 5px 16px rgba(80,55,35,.2);font-size:14px;letter-spacing:.04em}
+#bRm svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#bRm.on{background:var(--clay);color:#fff}
 #hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top) + 74px);text-align:center;font-size:14px;color:var(--ink2);letter-spacing:.08em;pointer-events:none;transition:opacity .6s}
 #post{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 18px);display:flex;flex-direction:column;align-items:center;pointer-events:none}
 #post>*{pointer-events:auto}
@@ -126,6 +129,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
   </div>
   <div id="hint"></div>
   <div id="pal"></div>
+  <button id="bRm" type="button" hidden></button>
   <button id="go"></button>
   <div id="tools"></div>
   <div id="post" hidden><div class="two"><button id="bAgain"></button><span class="pair"><button id="bBook"></button><button id="bX"></button></span></div></div>
@@ -138,9 +142,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <section id="vBook" class="view" hidden><header><b id="bkT"></b><button id="bkX" class="round"></button></header><div id="shelf"></div></section>
 <section id="vBye" class="view" hidden><div><p id="byeT"></p><button id="byeY"></button><button id="byeN"></button></div></section>
 <div id="load"><b></b><span>CLAY PET</span></div>
-<script src="support.js?v=8" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
-<script src="sfx.js?v=8"></script>
-<script type="module" src="game.js?v=8"></script>
+<script src="support.js?v=9" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
+<script src="sfx.js?v=9"></script>
+<script type="module" src="game.js?v=9"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>

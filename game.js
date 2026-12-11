@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=8'
-import { rigClay, labelComponents } from './rig.js?v=8'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=8'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=8'
-import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=8'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=8'
-import * as Store from './store.js?v=8'
+import { Clay, makeClayMaterial, L } from './clay.js?v=9'
+import { rigClay, labelComponents } from './rig.js?v=9'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=9'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=9'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=9'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=9'
+import * as Store from './store.js?v=9'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -77,6 +77,7 @@ const SVG = {
   paint: '<path d="M12 3.500c4 5 6.200 8 6.200 11A6.200 6.200 0 0 1 5.800 14.500c0-3 2.200-6 6.200-11z"/>',
   eye: '<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/>',
   mouth: '<path d="M2.5 11c3-3.600 6-4 9.500-2.200C15.500 7 18.500 7.400 21.500 11c-2.800 5.200-6 6.800-9.500 6.800S5.300 16.200 2.500 11z"/><path d="M2.500 11c6 2 13 2 19 0M10 12.300v2.600h3.400v-2.600"/>',
+  erase: '<path d="M8.500 19.500 3.800 14.800a1.800 1.800 0 0 1 0-2.500l8.300-8.300a1.800 1.800 0 0 1 2.500 0l5.400 5.400a1.800 1.800 0 0 1 0 2.500l-7.600 7.600z"/><path d="M8 8.200l7.800 7.800M8.500 19.500h12"/>',
   undo: '<path d="M9 7 4.500 11.500 9 16"/><path d="M5 11.500h8.500a5.500 5.500 0 0 1 0 11H11" transform="translate(0 -4.500)"/>',
   shelf: '<path d="M3.500 19.500h17M3.500 10.500h17"/><path d="M6 10.500c-.5-3 .5-5 2.200-5s2.700 2 2.200 5M13 10.500c0-2 .8-3.200 2.200-3.200s2.300 1.200 2.300 3.200M7 19.500c0-2.800 1.200-4.500 3-4.500s3 1.700 3 4.500"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>', backto: '<path d="M14.500 5 8 12l6.500 7"/>', bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500"/>',
@@ -88,18 +89,19 @@ const TOOLS = [
   ['tear', 'ちぎる', [0.5, 0.75, 1.1]], ['cut', '切る', [0.05, 0.07, 0.1]], ['paint', '色', [0.2, 0.35, 0.6]], ['eye', '目', [0.07, 0.11, 0.17]], ['mouth', '口', [0.08, 0.125, 0.2]],
 ]
 const PAL = ['#de9a76', '#f1e6d2', '#e9a9a0', '#a8c3a0', '#8fb4cf', '#e6c15a', '#b49ac8', '#4b413b']
-let tool = 'pull', sizeIdx = 1, color = [222, 154, 118]
+let tool = 'pull', erasing = false, sizeIdx = 1, color = [222, 154, 118]
 // ---- 言葉 ----
 const TXT = {
-  ja: { pat: '指でなでてみて', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
-  en: { pat: 'Try petting it', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
-  ko: { pat: '손가락으로 쓰다듬어 보세요', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
+  ja: { pat: '指でなでてみて', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', rm: '消す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
+  en: { pat: 'Try petting it', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', rm: 'Remove', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
+  ko: { pat: '손가락으로 쓰다듬어 보세요', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', rm: '지우기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
 }
 let lang = (() => { const u = qs.get('lang'); if (TXT[u]) return u; try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().replace(/^(ja|ko).*/, '$1')); if (!TXT[lang]) lang = 'en'
 
 function applyLang() {
   const T = TXT[lang]; document.documentElement.lang = lang; document.title = T.title
   for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bX', 'x'], ['bBook0', 'book'], ['bkT', 'book'], ['byeY', 'byeY'], ['byeN', 'byeN']]) $(id).textContent = T[k]
+  $('bRm').innerHTML = `${svgi('erase')}<span>${T.rm}</span>`
   for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd'], ['bShelf', 'book'], ['pkBack', 'book'], ['pkSnd', 'snd'], ['pkDel', 'del'], ['pkName', 'name'], ['bkX', 'close']]) $(id).setAttribute('aria-label', T[k])
   $('bLang').innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.2 3 3.2 15 0 18M12 3c-3.2 3-3.2 15 0 18"/></svg>${{ ja: 'JA', en: 'EN', ko: '한국' }[lang]} ▾`; $('bLang').setAttribute('aria-label', 'Language')
   document.querySelectorAll('#langMenu button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.l === lang)))
@@ -117,9 +119,11 @@ $('bUndo').innerHTML = svgi('undo')
 function setSndIcon() { $('pkSnd').innerHTML = $('bSnd').innerHTML = svgi(muted ? 'sndoff' : 'snd') }
 $('bShelf').innerHTML = svgi('shelf'); $('pkBack').innerHTML = svgi('backto'); $('bkX').innerHTML = svgi('x'); $('pkDel').innerHTML = svgi('bin')
 setSndIcon(); applyLang()
+// 消す: 目か口の道具の時だけ、貼った物があれば出す
+function drawRm() { const show = (tool === 'eye' || tool === 'mouth') && clay.eyes.length > 0; if (!show) erasing = false; $('bRm').hidden = !show; $('bRm').classList.toggle('on', erasing); $('bRm').setAttribute('aria-pressed', String(erasing)) }
 function setTool(t) {
-  tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t))
-  $('pal').hidden = !(t === 'paint' || t === 'add'); setSizeIcon(); cancelStroke()
+  erasing = false; tool = t; document.querySelectorAll('#tools button').forEach(b => b.classList.toggle('on', b.dataset.t === t))
+  $('pal').hidden = !(t === 'paint' || t === 'add'); setSizeIcon(); cancelStroke(); drawRm()
 }
 function setSizeIcon() { const i = $('bSize').firstElementChild, s = [7, 12, 18][sizeIdx]; i.style.width = i.style.height = s + 'px' }
 function setColor(i) {
@@ -128,6 +132,7 @@ function setColor(i) {
 }
 $('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b && mode === 'edit') { Snd.init(); setTool(b.dataset.t) } })
 $('pal').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { Snd.init(); setColor(+b.dataset.c) } })
+$('bRm').onclick = () => { if (mode !== 'edit') return; Snd.init(); erasing = !erasing; drawRm() }
 $('bSize').onclick = () => { sizeIdx = (sizeIdx + 1) % 3; setSizeIcon() }
 $('pkSnd').onclick = $('bSnd').onclick = () => { muted = !muted; Snd.init(); Snd.setMute(muted); try { localStorage.setItem('cp_mute', muted ? '1' : '0') } catch (e) {} setSndIcon() }
 $('bUndo').onclick = () => { if (mode !== 'edit') return; if (clay.popUndo()) { rebuildEyes(); sfx('slump', { vol: 0.5, rate: 1.2 }); updateUndo() } }
@@ -142,7 +147,20 @@ function rebuildEyes() {
   for (const e of clay.eyes) {
     const g = e.m ? makeMouth(e.r, e.m) : makeEye(e.r); g.position.copy(e.p).addScaledVector(e.n, e.r * 0.25); if (e.m) g.quaternion.copy(mouthQuat(e.n)); else g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), e.n); eyeGroup.add(g); eyeObjs.push(g)
   }
+  drawRm()
 }
+// 画面の指の近くにある、こちらを向いた目・口
+function partAt(x, y) {
+  const r = rayAt(x, y), o = r.origin, d = r.direction, hit = clay.pick(o.clone(), d.clone()), wall = hit && hit.kind === 'clay' ? hit.p.clone().sub(o).dot(d) : 1e9
+  let best = null, bs = 1
+  for (const e of clay.eyes) {
+    const v = e.p.clone().sub(o), t = v.dot(d), size = e.r * (e.m ? 1.9 : 1.15), pad = 14 * t * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight
+    if (t <= 0 || t - wall > e.r * 2 || e.n.dot(d) > 0.35) continue
+    const k = e.p.clone().sub(o).addScaledVector(d, -t).length() / (size + pad); if (k < bs) { bs = k; best = e }
+  }
+  return best
+}
+function removePart(e) { clay.pushUndo(); clay.eyes.splice(clay.eyes.indexOf(e), 1); rebuildEyes(); sfx('plop', { vol: 0.5, rate: 0.8 }); updateUndo() }
 function lookEyesAtCamera() {
   for (const g of eyeObjs) { const q = new THREE.Quaternion(); g.getWorldQuaternion(q); const wp = new THREE.Vector3(); g.getWorldPosition(wp); const dir = camera.position.clone().sub(wp).normalize().applyQuaternion(q.invert()); poseEye(g, 1, dir) }
 }
@@ -165,6 +183,7 @@ canvas.addEventListener('pointerdown', e => {
   if (ptrs.size >= 2) { cancelStroke(); orbit = null; endRub(); startPinch(); return }
   if (mode === 'park' && !e.button) { const q = petAt(e.clientX, e.clientY); if (q) { rub = { id: e.pointerId, q: q.p, d: 0, x: e.clientX, y: e.clientY, n: 0 }; return } }
   if (mode !== 'edit') { orbit = { id: e.pointerId, yaw: cam.yaw, pitch: cam.pitch, x: e.clientX, y: e.clientY }; return }
+  if (erasing && !e.button) { const q = partAt(e.clientX, e.clientY); if (q) removePart(q); else orbit = { id: e.pointerId, yaw: cam.yaw, pitch: cam.pitch, x: e.clientX, y: e.clientY }; return }
   const hit = clay.pick(rayAt(e.clientX, e.clientY).origin.clone(), rayAt(e.clientX, e.clientY).direction.clone())
   const onClay = hit && hit.kind === 'clay', onTable = hit && hit.kind === 'table'
   const right = e.button === 2 || e.button === 1
@@ -204,7 +223,7 @@ let lte = 0; addEventListener('touchend', e => { const n = Date.now(); if (n - l
 addEventListener('dblclick', e => e.preventDefault())
 
 function hover(e) {
-  if (mode !== 'edit' || e.pointerType === 'touch' || tool === 'cut') { if (!stroke) ring.visible = false; return }
+  if (mode !== 'edit' || e.pointerType === 'touch' || tool === 'cut' || erasing) { if (!stroke) ring.visible = false; return }
   const r = rayAt(e.clientX, e.clientY), hit = clay.pick(r.origin.clone(), r.direction.clone())
   if (hit && hit.kind === 'clay') showRing(hit.p, hit.n, tool === 'pull' || tool === 'tear' ? brushR() * 0.5 : brushR()); else ring.visible = false
 }
@@ -318,7 +337,7 @@ function birth() {
   mode = 'birth'; birthInfo = { rigMs: performance.now() - t0, comps: out.components, dropped: out.dropped }
   clay.group.visible = false; for (const g of eyeObjs) g.visible = false
   $('bShelf').hidden = true
-  $('tools').hidden = true; $('go').hidden = true; $('pal').hidden = true; $('top').style.display = 'none'; $('post').hidden = true
+  $('tools').hidden = true; $('go').hidden = true; $('bRm').hidden = true; $('pal').hidden = true; $('top').style.display = 'none'; $('post').hidden = true
   sfx('slump', { vol: 0.7, rate: 0.7 })
   cam.goal = { dist: Math.max(5.6, cam.dist * 0.9), pitch: 0.42 }
   return creatures
