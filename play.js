@@ -93,6 +93,18 @@ export function installPlay({ World, Pet, PROP, clayGeo, mesh, tint, M, ball, ri
       if (!this.foot && Math.abs(this.rot.w) < 0.999) { let lo = 1e9; mt.compose(g.position, g.quaternion, g.scale); for (const v of c.allIdx) { tv.fromBufferAttribute(c.built.geometry.attributes.position, v); c.mesh.applyBoneTransform(v, tv); tv.applyMatrix4(mt); if (tv.y < lo) lo = tv.y } g.position.y += F + this.el - lo }
       if (Math.abs(this.rot.w) > 0.9999) this.foot = false
     },
+    // ごはん: 見つけて寄ってくる
+    *dine() {
+      this.dining = true; const c = this.c; c.spin = 2.2
+      try {
+        this.say('hi')
+        for (let t = this.w.treat; t && !t.done && t === this.w.treat; yield) {
+          const dx = t.p.x - this.x, dz = t.p.z - this.z; if (Math.hypot(dx, dz) > this.reach + 0.3) c.ctl = { goal: t.p, near: this.reach + 0.2, mul: 1.6 }; else { c.ctl = { face: 'cam' }; if (this.r() < this.dt * 0.6) this.hop(1.6) }
+        }
+      } finally { this.dining = false; c.spin = 1 }
+      c.ctl = {}; yield* this.wait(0.3)
+    },
+    *munch() { const c = this.c; c.ctl = { face: 'cam' }; c.spin = 2.6; try { yield* this.wait(2.6) } finally { c.spin = 1 } },
     // 次の遊び: その場所の遊びを順番に。4回に1回だけ、あいさつやボール遊び
     choose() {
       const w = this.w; this.cnt++

@@ -1,8 +1,8 @@
 // 図鑑の遊び場: 草原・公園・砂浜・雪。置いてある物もペットと同じ粘土の作り方（Clay）で作る
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=4'
-import { rng } from './voice.js?v=4'
-import { installPlay } from './play.js?v=4'
+import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=6'
+import { rng } from './voice.js?v=6'
+import { installPlay } from './play.js?v=6'
 
 export const KINDS = ['meadow', 'park', 'beach', 'snow']
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -52,6 +52,15 @@ const PROP = {
   cloud: () => clayGeo('cloud', [ball(0, 1.5, 0, 0.9, 0xfbfaf6), ball(0.95, 1.35, 0.1, 0.65, 0xfbfaf6), ball(-0.95, 1.35, 0, 0.68, 0xfbfaf6), ball(0.35, 1.95, 0, 0.6, 0xfbfaf6)], 32),
   ball: (a, b) => clayGeo('ball' + a, [ball(0, 2, 0, 1.4, a), ...[[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(([x, y, z]) => ball(x * 0.83, 2 + y * 0.83, z * 0.83, 0.62, b))], 52, -2 + 0.5 * 4 / 51),
 }
+// ごはん: りんご・おにぎり・魚・ドーナツ（真ん中が原点）
+const FOOD = [
+  () => [ball(-0.28, 1.95, 0, 0.82, 0xd5503f), ball(0.28, 1.95, 0, 0.82, 0xd5503f), [0, 2.6, 0, 0.08, 3.15, 0, 0.12, 0.1, 0x7a5638], [0.2, 3.0, 0, 0.62, 3.2, 0, 0.1, 0.22, 0x7fae5b]],
+  () => [[-0.62, 1.45, 0, 0.62, 1.45, 0, 0.6, 0.6, 0xfaf6ec], [-0.5, 1.5, 0, 0, 2.45, 0, 0.6, 0.48, 0xfaf6ec], [0.5, 1.5, 0, 0, 2.45, 0, 0.6, 0.48, 0xfaf6ec], [-0.22, 1.15, 0.36, -0.22, 1.6, 0.36, 0.34, 0.34, 0x3b4238], [0.22, 1.15, 0.36, 0.22, 1.6, 0.36, 0.34, 0.34, 0x3b4238]],
+  () => [[-0.35, 2, 0, 0.55, 2, 0, 0.42, 0.62, 0x6f9fc4], [-0.5, 2, 0, -1.3, 2.5, 0, 0.16, 0.26, 0x5685ab], [-0.5, 2, 0, -1.3, 1.5, 0, 0.16, 0.26, 0x5685ab], [0.1, 2.55, 0, -0.2, 2.8, 0, 0.2, 0.12, 0x5685ab], ball(0.72, 2.18, 0.45, 0.17, 0xfaf6ec), ball(0.74, 2.2, 0.56, 0.09, 0x3b3029)],
+  () => [...ringOf(14, (c, s) => [c * 0.75, 2 + s * 0.75, 0, c * 0.75, 2 + s * 0.75, 0, 0.42, 0.42, 0xd9a866]), ...ringOf(14, (c, s) => [c * 0.75, 2 + s * 0.75, 0.16, c * 0.75, 2 + s * 0.75, 0.16, 0.36, 0.36, 0xe994a4]), ...ringOf(7, (c, s, i) => ball(c * 0.75, 2 + s * 0.75, 0.48, 0.1, [0xfaf6ec, 0xe6c15a, 0x8fb4cf][i % 3]))],
+]
+export const FOOD_COL = [0xd5503f, 0xfaf6ec, 0x6f9fc4, 0xe994a4], FOOD_S = 0.31
+export const makeFood = i => mesh(clayGeo('food' + i, FOOD[i](), 60, -2), FOOD_S)
 const mesh = (g, s = 1) => { const m = new THREE.Mesh(g, M()); m.scale.setScalar(s); m.castShadow = m.receiveShadow = true; return m }
 
 const LOOK = {

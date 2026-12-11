@@ -80,6 +80,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #pkName:focus{background:rgba(255,252,246,.9)}
 #pkSub{font-size:12px;color:#5a4c41;letter-spacing:.04em}
 #scn{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 14px);display:flex;padding:5px;border-radius:24px 26px 25px 27px;background:rgba(255,252,246,.92);box-shadow:0 6px 20px rgba(80,55,35,.18)}
+#meal{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 80px);display:flex;gap:10px;justify-content:center}
+#meal button{pointer-events:auto;width:58px;height:58px;padding:0;border-radius:50%;overflow:hidden;background:#fff8ec;box-shadow:0 5px 14px rgba(80,55,35,.2);touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab;transition:transform .15s}
+#meal button.held{transform:scale(.82)}
+#meal img{display:block;width:100%;height:100%;pointer-events:none}
 #scn button{height:44px;min-width:70px;padding:0 10px;border-radius:20px;font-size:14px;white-space:nowrap}
 #scn button.on{background:var(--clay2);color:#fff}
 #vBook{z-index:9;background:#efe5d6;display:flex;flex-direction:column;padding-top:calc(env(safe-area-inset-top) + 10px)}
@@ -125,14 +129,15 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 </div>
 <section id="vPark" hidden>
   <div class="ptop"><button id="pkBack" class="round"></button><div class="pname"><input id="pkName" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><span id="pkSub"></span></div><button id="pkDel" class="round"></button><button id="pkSnd" class="round"></button></div>
+  <div id="meal"></div>
   <div id="scn"></div>
 </section>
 <section id="vBook" class="view" hidden><header><b id="bkT"></b><button id="bkX" class="round"></button></header><div id="shelf"></div></section>
 <section id="vBye" class="view" hidden><div><p id="byeT"></p><button id="byeY"></button><button id="byeN"></button></div></section>
 <div id="load"><b></b><span>CLAY PET</span></div>
-<script src="support.js?v=4" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
-<script src="sfx.js?v=4"></script>
-<script type="module" src="game.js?v=5"></script>
+<script src="support.js?v=6" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
+<script src="sfx.js?v=6"></script>
+<script type="module" src="game.js?v=6"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>
