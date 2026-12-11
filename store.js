@@ -21,7 +21,7 @@ export async function add(m, b) {
   try { if (!db) throw 0; await req(st('body', 'readwrite').put(b)); await req(st('pets', 'readwrite').put(m)) } catch (e) { bodies.set(m.id, b) }
   return m
 }
-export async function save(m) { meta.set(m.id, m); try { if (db) await req(st('pets', 'readwrite').put(m)) } catch (e) {} }
+export async function save(m) { if (!meta.has(m.id)) return; meta.set(m.id, m); try { if (db) await req(st('pets', 'readwrite').put(m)) } catch (e) {} }
 export async function remove(id) { meta.delete(id); bodies.delete(id); try { if (db) { await req(st('pets', 'readwrite').delete(id)); await req(st('body', 'readwrite').delete(id)) } } catch (e) {} }
 
 // ---- 粘土を小さくたたむ（表面のまわりだけ残し、同じ値の続きをまとめる） ----

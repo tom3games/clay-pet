@@ -156,7 +156,8 @@ function partAt(x, y) {
   let best = null, bs = 1
   for (const e of clay.eyes) {
     const v = e.p.clone().sub(o), t = v.dot(d), size = e.r * (e.m ? 1.9 : 1.15), pad = 14 * t * 2 * Math.tan(camera.fov * Math.PI / 360) / innerHeight
-    if (t <= 0 || t - wall > e.r * 2 || e.n.dot(d) > 0.35) continue
+    const sunk = clay.sampleF(e.p.x + e.n.x * e.r * 1.6, e.p.y + e.n.y * e.r * 1.6, e.p.z + e.n.z * e.r * 1.6) > 0   // 粘土に埋もれた目は、上の粘土を触れば消せる
+    if (t <= 0 || (!sunk && t - wall > e.r * 2) || e.n.dot(d) > 0.35) continue
     const k = e.p.clone().sub(o).addScaledVector(d, -t).length() / (size + pad); if (k < bs) { bs = k; best = e }
   }
   return best
@@ -220,7 +221,7 @@ function updatePinch() {
 const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a }
 for (const n of ['gesturestart', 'gesturechange', 'gestureend']) addEventListener(n, e => e.preventDefault(), { passive: false })
 addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault() }, { passive: false })
-let lte = 0; addEventListener('touchend', e => { const n = Date.now(); if (n - lte < 350) e.preventDefault(); lte = n }, { passive: false })
+let lte = 0; addEventListener('touchend', e => { const n = Date.now(); if (n - lte < 350 && !(e.target.closest && e.target.closest('button'))) e.preventDefault(); lte = n }, { passive: false })
 addEventListener('dblclick', e => e.preventDefault())
 
 function hover(e) {
@@ -344,7 +345,7 @@ function birth() {
   return creatures
 }
 function back() {
-  for (const c of creatures) { scene.remove(c.group); c.mesh.geometry.dispose(); c.skeleton.dispose() } creatures = []
+  for (const c of creatures) { scene.remove(c.group); c.mesh.geometry.dispose(); c.mesh.material.dispose(); c.skeleton.dispose() } creatures = []
   document.body.dataset.alive = ''; frameTitle()
   mode = 'edit'; clay.group.visible = true; for (const g of eyeObjs) g.visible = true
   $('tools').hidden = false; $('go').hidden = false; $('top').style.display = ''; $('post').hidden = true; setTool(tool); bookButtons()
@@ -419,7 +420,7 @@ function closeBook() { $('vBook').hidden = true; mode = bookFrom; frameTitle(); 
 $('bBook0').onclick = $('bShelf').onclick = $('bBook').onclick = openBook
 $('bkX').onclick = closeBook
 // ---- 引っ越し: ウェブはコードを出す（アプリ公開までは ?move=1 の時だけ）、アプリはコードで呼ぶ ----
-const MOVE = window.ClayApp ? 'in' : qs.get('move') === '1' ? 'out' : '', API = qs.get('api') || window.ClayApi || 'https://pet.tom3games.com'
+const MOVE = window.ClayApp ? 'in' : qs.get('move') === '1' ? 'out' : '', API = (location.hostname === 'localhost' && qs.get('api')) || 'https://pet.tom3games.com'
 let mvBusy = false
 $('bkMove').hidden = !MOVE
 $('bkMove').onclick = async () => {
@@ -432,7 +433,7 @@ $('bkMove').onclick = async () => {
 $('mvGo').onclick = async () => {
   const T = TXT[lang], c = Link.tidy($('mvIn').value); if (mvBusy) return; if (c.length !== 8) { $('mvMsg').textContent = T.mvE.none; return }
   mvBusy = true; $('mvIn').blur(); $('mvMsg').textContent = T.mvW
-  try { const n = await Link.receive(API, Store, c); drawShelf(); bookButtons(); $('mvMsg').textContent = T.mvN(n); if (n) sfx('ding', { vol: 0.35, rate: 1.1 }) } catch (e) { $('mvMsg').textContent = T.mvE[e.message] || T.mvE.net } finally { mvBusy = false }
+  try { const n = await Link.receive(API, Store, c, KINDS, BASES, MOUTHS); drawShelf(); bookButtons(); $('mvMsg').textContent = T.mvN(n); if (n) sfx('ding', { vol: 0.35, rate: 1.1 }) } catch (e) { $('mvMsg').textContent = T.mvE[e.message] || T.mvE.net } finally { mvBusy = false }
 }
 $('mvIn').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('mvGo').click() }
 $('mvX').onclick = () => { $('vMove').hidden = true }
@@ -644,7 +645,7 @@ function frame(now) {
   applyCamera()
   frameStats.updMs = performance.now() - t0
   const tUpd = frameStats.updMs
-  renderer.render(scene, camera)
+  if (mode !== 'book') renderer.render(scene, camera)   // 図鑑は不透明で全部隠れる
   frameStats.frames++
   frameMs = performance.now() - t0
   fpsAcc += dt; fpsN++; if (fpsAcc > 0.5) { fps = fpsN / fpsAcc; fpsAcc = 0; fpsN = 0 }
