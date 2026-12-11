@@ -26,7 +26,7 @@ export function installPlay({ World, Pet, PROP, clayGeo, mesh, tint, M, ball, ri
     add(g, x, y, z, s = 1, ry = 0) { const m = mesh(g, s); m.position.set(x, this.floor + y, z); m.rotation.y = ry; this.group.add(m); return m },
     free(a) { const k = TOY[a]; return !k || this[k] && !this[k].busy },
     burst(x, y, z, col, n = 6, pow = 2, sz = 0.09) {
-      for (let i = 0; i < n && this.bits.length < 60; i++) { const a = Math.random() * TAU, m = mesh(bit(col), 1); m.receiveShadow = false; m.position.set(x, this.floor + y, z); this.group.add(m); this.bits.push({ m, v: V(Math.cos(a) * pow * Math.random(), pow * (0.6 + Math.random() * 0.7), Math.sin(a) * pow * Math.random()), t: 0.9 + Math.random() * 0.5, s: sz * (0.6 + Math.random() * 0.8) }) }
+      for (let i = 0; i < n && this.bits.length < 60; i++) { const a = Math.random() * TAU, m = mesh(bit(col), 0.01); m.receiveShadow = false; m.position.set(x, this.floor + y, z); this.group.add(m); this.bits.push({ m, v: V(Math.cos(a) * pow * Math.random(), pow * (0.6 + Math.random() * 0.7), Math.sin(a) * pow * Math.random()), t: 0.9 + Math.random() * 0.5, s: sz * (0.6 + Math.random() * 0.8) }) }
     },
     stepToys(dt) {
       for (const f of this.ticks) f(dt)
