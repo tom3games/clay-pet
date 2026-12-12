@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=14'
-import { rigClay, labelComponents } from './rig.js?v=14'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=14'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=14'
-import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=14'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=14'
-import * as Store from './store.js?v=14'
-import * as Link from './link.js?v=14'
+import { Clay, makeClayMaterial, L } from './clay.js?v=15'
+import { rigClay, labelComponents } from './rig.js?v=15'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=15'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=15'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=15'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=15'
+import * as Store from './store.js?v=15'
+import * as Link from './link.js?v=15'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)

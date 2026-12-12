@@ -1,6 +1,6 @@
 // 形から骨組みを作る: 塊に分ける → 距離変換 → 胴体の中心 → 測地線で突起を検出 → 役割を推定 → 骨と重み
 import * as THREE from './vendor/three.module.min.js'
-import { surfaceNets } from './clay.js?v=14'
+import { surfaceNets } from './clay.js?v=15'
 
 // ---- 小さな二分ヒープ ----
 class Heap {
@@ -140,7 +140,9 @@ function analyze(clay, lab, cid, dt, eyes) {
     const pp = path.slice(0, cut)
     let plen = 0
     for (let i = 1; i < pp.length; i++) plen += Math.hypot(X(pp[i]) - X(pp[i - 1]), Y(pp[i]) - Y(pp[i - 1]), Z(pp[i]) - Z(pp[i - 1]))
-    if (pp.length < 3 || plen < minLen) { cover(new THREE.Vector3(X(t), Y(t), Z(t)), Math.max(0.12, dt[t] * h * 2.2), -3); covered[t] = 1; continue }
+    // 床に届く先（足）は短めでも拾う（ひよこの短い足が片方だけ消えていた）
+    const need = Y(t) < ymin + 0.08 ? minLen * 0.8 : minLen
+    if (pp.length < 3 || plen < need) { cover(new THREE.Vector3(X(t), Y(t), Z(t)), Math.max(0.12, dt[t] * h * 2.2), -3); covered[t] = 1; continue }
     const bid = branches.length
     // 点列（先端 → 付け根）を反転して 付け根 → 先端 に
     let pts = pp.map(q => new THREE.Vector3(X(q), Y(q), Z(q))).reverse()
@@ -200,7 +202,8 @@ function classify(a, floor, eyes) {
   let legs = info.filter(i => i.role === 'other' && lowTip(i) && i.uy < 0.55)
   // 尻尾: 足が3本以上あり、真後ろに低く伸びる1本
   if (legs.length >= 3) {
-    const back = legs.filter(i => i.fx < -0.7 && Math.abs(i.uy) < 0.4).sort((p, q) => q.len - p.len)[0]
+    // 先が床から浮いて後ろへ伸びる物も尻尾（頭が一番太い恐竜は、胴の中心が高く尻尾が下向きに見える）
+    const back = legs.filter(i => i.fx < -0.7 && (Math.abs(i.uy) < 0.4 || i.th > 0.25 && i.uy > -0.75)).sort((p, q) => q.len - p.len)[0]
     if (back) { back.role = 'tail'; legs = legs.filter(i => i !== back) }
   }
   for (const l of legs) l.role = 'leg'
@@ -257,8 +260,8 @@ function buildCreature(clay, lab, cid, a, cl, eyes, opts) {
     pts0 = pts0.slice(0, k + 1)
     const L = pathLen(pts0)
     const role = inf.role
-    // 鼻・口元・ほっぺのような小さなふくらみは骨にしない（揺れると顔ごとぐらつく）。足は短くても残す
-    if (role !== 'leg' && L < Math.max(0.16, 0.3 * Rb)) continue
+    // 鼻・口元・ほっぺのような小さなふくらみは骨にしない（揺れると顔ごとぐらつく）。足と横の腕（ひよこの羽）は短くても残す
+    if (role !== 'leg' && role !== 'arm' && L < Math.max(0.16, 0.3 * Rb)) continue
     const nb = L < 0.55 ? 2 : L < 1.3 ? 3 : 4
     const pts = resample(pts0, nb)
     let parentBone = 0
