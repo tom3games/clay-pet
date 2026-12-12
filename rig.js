@@ -1,6 +1,6 @@
 // 形から骨組みを作る: 塊に分ける → 距離変換 → 胴体の中心 → 測地線で突起を検出 → 役割を推定 → 骨と重み
 import * as THREE from './vendor/three.module.min.js'
-import { surfaceNets } from './clay.js?v=13'
+import { surfaceNets } from './clay.js?v=14'
 
 // ---- 小さな二分ヒープ ----
 class Heap {
@@ -132,7 +132,9 @@ function analyze(clay, lab, cid, dt, eyes) {
         // 親の枝の先のほうに生えている時だけ「枝の枝」。付け根に近いなら胴体からの別の突起
         const pb = branches[o].pts; let bi = 0, bd = 1e9; const px = X(path[i]), py = Y(path[i]), pz = Z(path[i])
         for (let q = 0; q < pb.length; q++) { const dd = (pb[q].x - px) ** 2 + (pb[q].y - py) ** 2 + (pb[q].z - pz) ** 2; if (dd < bd) { bd = dd; bi = q } }
-        if (bi >= 0.4 * (pb.length - 1)) { cut = i; parentBr = o; break }
+        // 床に届く先（足）は、親の細い所から生えている時だけ枝の枝にする。親の太い所（二つ目の胴）の印に入っただけなら、胴体からの別の足（熊の下半身から出る足）
+        const pr = branches[o].rad[bi], near = Math.sqrt(bd) <= Math.max(0.1, pr * 1.5 + 0.04), foot = Y(t) < ymin + 0.08
+        if (bi >= 0.4 * (pb.length - 1) && (!foot || near && pr < Rb * 0.5)) { cut = i; parentBr = o; break }
       }
     }
     const pp = path.slice(0, cut)

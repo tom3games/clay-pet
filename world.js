@@ -1,8 +1,8 @@
 // 図鑑の遊び場: 草原・公園・砂浜・雪。置いてある物もペットと同じ粘土の作り方（Clay）で作る
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=13'
-import { rng } from './voice.js?v=13'
-import { installPlay } from './play.js?v=13'
+import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=14'
+import { rng } from './voice.js?v=14'
+import { installPlay } from './play.js?v=14'
 
 export const KINDS = ['meadow', 'park', 'beach', 'snow']
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z)
