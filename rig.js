@@ -1,6 +1,6 @@
 // 形から骨組みを作る: 塊に分ける → 距離変換 → 胴体の中心 → 測地線で突起を検出 → 役割を推定 → 骨と重み
 import * as THREE from './vendor/three.module.min.js'
-import { surfaceNets } from './clay.js?v=12'
+import { surfaceNets } from './clay.js?v=13'
 
 // ---- 小さな二分ヒープ ----
 class Heap {
@@ -255,6 +255,8 @@ function buildCreature(clay, lab, cid, a, cl, eyes, opts) {
     pts0 = pts0.slice(0, k + 1)
     const L = pathLen(pts0)
     const role = inf.role
+    // 鼻・口元・ほっぺのような小さなふくらみは骨にしない（揺れると顔ごとぐらつく）。足は短くても残す
+    if (role !== 'leg' && L < Math.max(0.16, 0.3 * Rb)) continue
     const nb = L < 0.55 ? 2 : L < 1.3 ? 3 : 4
     const pts = resample(pts0, nb)
     let parentBone = 0
@@ -327,6 +329,7 @@ function buildCreature(clay, lab, cid, a, cl, eyes, opts) {
   })
   const rad = bones.map((b, i) => b.kind === 'root' || b.kind === 'belly' ? Rb : Math.max(0.05, chains[b.chain].meanR))
   const tmp = new THREE.Vector3(), ab = new THREE.Vector3(), w = new Float32Array(nbn)
+  let W = new Float32Array(nv * nbn)
   const P = r.pos
   for (let v = 0; v < nv; v++) {
     const px = P[v * 3], py = P[v * 3 + 1], pz = P[v * 3 + 2]
@@ -335,13 +338,37 @@ function buildCreature(clay, lab, cid, a, cl, eyes, opts) {
       if (bI < 2) d = Math.max(0, Math.hypot(px - B.x, py - B.y, pz - B.z) - Rb * 0.55)
       else {
         const A = segA[bI], Bp = segB[bI]; ab.copy(Bp).sub(A); const l2 = ab.lengthSq() || 1e-9
-        let t = ((px - A.x) * ab.x + (py - A.y) * ab.y + (pz - A.z) * ab.z) / l2; t = Math.max(0, Math.min(1, t))
+        const t0 = ((px - A.x) * ab.x + (py - A.y) * ab.y + (pz - A.z) * ab.z) / l2, t = Math.max(0, Math.min(1, t0))
         d = Math.hypot(px - A.x - ab.x * t, py - A.y - ab.y * t, pz - A.z - ab.z * t)
-        // 付け根の骨は胴体側へ広く、先端の骨は先まで
         d = Math.max(0, d - rad[bI] * 0.5)
+        // 付け根より胴体側（t<0）は急に弱める。手足が動いても胴体と顔が引っぱられないように
+        if (t0 < 0 && bones[bI].idx === 0) d += -t0 * Math.sqrt(l2) * 1.2
       }
-      w[bI] = 1 / Math.pow(d + 0.035, 3)
+      w[bI] = 1 / Math.pow(d + 0.035, 4)
     }
+    // 一番強い骨と、その親・子だけに絞る（離れた枝に引っぱられない）。境目は後で周りとなじませる
+    let best = 0; for (let bI = 1; bI < nbn; bI++) if (w[bI] > w[best]) best = bI
+    const pb = bones[best].parent
+    let tot = 0
+    for (let bI = 0; bI < nbn; bI++) { const ok = bI === best || bI === pb || bones[bI].parent === best || (best <= 1 || pb <= 1) && bI <= 1; if (!ok) w[bI] = 0; tot += w[bI] }
+    for (let bI = 0; bI < nbn; bI++) W[v * nbn + bI] = w[bI] / tot
+  }
+  // 重みを面のつながりに沿ってならす（急な切り替えで境目がギザギザに裂けないように）
+  {
+    const idx = r.idx, nb = Array.from({ length: nv }, () => new Set())
+    for (let i = 0; i < idx.length; i += 3) { const a = idx[i], b = idx[i + 1], c = idx[i + 2]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b) }
+    const N = nb.map(s => [...s])
+    let W2 = new Float32Array(W.length)
+    for (let it = 0; it < 6; it++) {
+      for (let v = 0; v < nv; v++) {
+        const o = v * nbn, nn = N[v], k = nn.length
+        for (let bI = 0; bI < nbn; bI++) { let s = 0; for (let j = 0; j < k; j++) s += W[nn[j] * nbn + bI]; W2[o + bI] = k ? W[o + bI] * 0.5 + s / k * 0.5 : W[o + bI] }
+      }
+      const t = W; W = W2; W2 = t
+    }
+  }
+  for (let v = 0; v < nv; v++) {
+    for (let bI = 0; bI < nbn; bI++) w[bI] = W[v * nbn + bI]
     // 上位4つ
     let tot = 0; const top = [-1, -1, -1, -1]
     for (let q = 0; q < 4; q++) { let bm = -1, bw = 0; for (let bI = 0; bI < nbn; bI++) if (w[bI] > bw && !top.includes(bI)) { bw = w[bI]; bm = bI } top[q] = bm; if (bm >= 0) tot += bw }
