@@ -22,6 +22,8 @@ export async function add(m, b) {
   return m
 }
 export async function save(m) { if (!meta.has(m.id)) return; meta.set(m.id, m); try { if (db) await req(st('pets', 'readwrite').put(m)) } catch (e) {} }
+// 体を差し替える（遊び場で色を塗った時）
+export async function setBody(id, b) { if (!meta.has(id)) return; b.id = id; try { if (!db) throw 0; await req(st('body', 'readwrite').put(b)); bodies.delete(id) } catch (e) { bodies.set(id, b) } }
 export async function remove(id) { meta.delete(id); bodies.delete(id); try { if (db) { await req(st('pets', 'readwrite').delete(id)); await req(st('body', 'readwrite').delete(id)) } } catch (e) {} }
 
 // ---- 粘土を小さくたたむ（表面のまわりだけ残し、同じ値の続きをまとめる） ----
