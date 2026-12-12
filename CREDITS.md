@@ -13,3 +13,5 @@ three.js (vendor/): MIT
 - snd/amb_sea.mp3: 100 CC0 SFX #2 / rubberduck / CC0
 - snd/amb_wind.mp3: Howling wind / Tvabutzku1234 / CC0
 - snd/bite1-3.mp3: 40 CC0 water / splash / slime SFX / rubberduck / CC0
+- snd/step1-5.mp3: 50 RPG sound effects (footstep) / Kenney / CC0
+- snd/pok1-3.mp3: 3 Pop Sounds / wubitog / CC0

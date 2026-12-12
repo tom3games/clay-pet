@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=10'
-import { rigClay, labelComponents } from './rig.js?v=10'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=10'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=10'
-import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=10'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=10'
-import * as Store from './store.js?v=10'
-import * as Link from './link.js?v=10'
+import { Clay, makeClayMaterial, L } from './clay.js?v=11'
+import { rigClay, labelComponents } from './rig.js?v=11'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=11'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=11'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=11'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=11'
+import * as Store from './store.js?v=11'
+import * as Link from './link.js?v=11'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -14,10 +14,22 @@ const isTouch = matchMedia('(pointer:coarse)').matches
 const N_GRID = Number(qs.get('n')) || (isTouch ? 64 : 72)
 
 // ---- 音 ----
-Snd.def({ plop: ['snd/plop1.mp3', 'snd/plop2.mp3'], sq: ['snd/sq1.mp3', 'snd/sq2.mp3', 'snd/sq3.mp3', 'snd/sq4.mp3'], slump: ['snd/slump1.mp3', 'snd/slump2.mp3'], splat: ['snd/splat1.mp3', 'snd/splat2.mp3'], ding: 'snd/ding.mp3', ding2: 'snd/ding2.mp3', crack: 'snd/crack.mp3', snore: 'snd/snore.mp3', bite: ['snd/bite1.mp3', 'snd/bite2.mp3', 'snd/bite3.mp3'], voices: Array.from({ length: BASES }, (_, i) => voiceUrl(i)) })
+Snd.def({ plop: ['snd/plop1.mp3', 'snd/plop2.mp3'], step: ['snd/step1.mp3', 'snd/step2.mp3', 'snd/step3.mp3', 'snd/step4.mp3', 'snd/step5.mp3'], pok: ['snd/pok1.mp3', 'snd/pok2.mp3', 'snd/pok3.mp3'], sq: ['snd/sq1.mp3', 'snd/sq2.mp3', 'snd/sq3.mp3', 'snd/sq4.mp3'], slump: ['snd/slump1.mp3', 'snd/slump2.mp3'], splat: ['snd/splat1.mp3', 'snd/splat2.mp3'], ding: 'snd/ding.mp3', ding2: 'snd/ding2.mp3', crack: 'snd/crack.mp3', snore: 'snd/snore.mp3', bite: ['snd/bite1.mp3', 'snd/bite2.mp3', 'snd/bite3.mp3'], voices: Array.from({ length: BASES }, (_, i) => voiceUrl(i)) })
 let muted = (() => { try { return localStorage.getItem('cp_mute') === '1' } catch (e) { return false } })(); Snd.muted = muted
 if (!qs.get('shot')) seedLife(Date.now() ^ (Math.random() * 1e9))
 const sfx = (n, o) => { try { Snd.play(n, o) } catch (e) {} }
+// 足音: 足の本数に関係なく1匹につき「とて、とて」の拍で1回。全部の足で鳴らすと重なって多足に聞こえた（2026-12-12 本人）
+// 乾いた足音（step）が主、ぽこ（pok）を時々、粘土のぺちゃ（plop）はたまに。小さい子ほど高く軽く
+let stepAll = 0
+function footstep(c, k, vol) {
+  const now = performance.now() / 1000
+  if (now - stepAll < 0.08 || now - (c._stepT || 0) < Math.max(0.28, (c.stepDur || 0.3) * 1.2)) return
+  c._stepT = now; stepAll = now
+  const size = Math.min(1, Math.max(0, ((c.d && c.d.vol) || 1.5) / 3)), r = Math.random(), v = vol * (0.6 + 0.4 * k)
+  if (r < 0.65) sfx('step', { vol: v, rate: 1.75 - 0.45 * size, jitter: 0.08 })
+  else if (r < 0.88) sfx('pok', { vol: v * 0.55, rate: 1.35 - 0.3 * size, jitter: 0.08 })
+  else sfx('plop', { vol: v * 0.7, rate: 0.95 - 0.2 * size, jitter: 0.1 })
+}
 
 // ---- 描画の土台 ----
 const canvas = $('gl')
@@ -360,7 +372,7 @@ $('bX').onclick = () => {
 $('bAgain').onclick = () => { Snd.init(); back() }
 function onCreatureEvent(type, k, c) {
   if (mode === 'birth' && c) { if (type === 'alive') say(c, 'happy'); else if (type === 'fall') say(c, 'yelp') }
-  if (type === 'step') sfx('plop', { vol: 0.12 + 0.12 * k, rate: 0.7 + Math.random() * 0.2, jitter: 0.1 })
+  if (type === 'step') { if (c) footstep(c, k, 0.2) }
   else if (type === 'fall') { sfx('splat', { vol: 0.8, rate: 0.85 }); sfx('slump', { vol: 0.5, rate: 0.9, delay: 0.1 }) }
   else if (type === 'getup') sfx('sq', { vol: 0.45, rate: 0.8 })
   else if (type === 'alive') { sfx('ding', { vol: 0.35, rate: 1.1 }); $('post').hidden = false }
@@ -444,7 +456,7 @@ function studio(on) { for (const o of [table, rim, floorMat]) o.visible = on; fo
 function spawn(m, b) {
   const tmp = Store.unpack(b, new Clay(b.n), THREE), out = rigClay(tmp, {})
   return out.creatures.map((q, i) => {
-    const c = new Creature(q, makeClayMaterial(), { onEvent: (t, k) => { if (mode !== 'park') return; if (t === 'fall') { P.say('yelp'); sfx('splat', { vol: 0.5, rate: 0.85 }) } else if (t === 'step') sfx('plop', { vol: 0.05 + 0.06 * k, rate: 0.75, jitter: 0.1 }) } })
+    const c = new Creature(q, makeClayMaterial(), { onEvent: (t, k) => { if (mode !== 'park') return; if (t === 'fall') { P.say('yelp'); sfx('splat', { vol: 0.5, rate: 0.85 }) } else if (t === 'step') footstep(c, k, 0.09) } })
     scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m })); c.attachEyes(sp.map(face), sp)
     const P = new Pet(c, m.voices[i] || m.voices[0], (m.seed + i * 7919) >>> 0, world, cry); P.metaId = m.id; P.heart = n => hearts(P, n); P.fond = loveLv(m) >= 3; return P
   })
