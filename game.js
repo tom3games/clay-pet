@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=16'
-import { rigClay, labelComponents } from './rig.js?v=16'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=16'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=16'
-import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=16'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=16'
-import * as Store from './store.js?v=16'
-import * as Link from './link.js?v=16'
+import { Clay, makeClayMaterial, L } from './clay.js?v=18'
+import { rigClay, labelComponents } from './rig.js?v=18'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=18'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=18'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=18'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=18'
+import * as Store from './store.js?v=18'
+import * as Link from './link.js?v=18'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -281,6 +281,7 @@ function endStroke(cancel) {
     }
     $('cutline').setAttribute('visibility', 'hidden')
   }
+  if ((s.tool === 'pull' || s.tool === 'tear') && !s.lump && s.g0 && s.D.lengthSq() > 0) clay.settle(s.g0, s.R)
   if (cancel && !s.cut) { /* undo の最後を捨てずに残す */ }
   ring.visible = false
   if (s.tool === 'add' && s.moved > 0.2) sfx('plop', { vol: 0.45, rate: 0.8 })
@@ -301,7 +302,7 @@ function applyStroke(dt) {
     if (s.lump) { clay.moveLump(s.lump, D.clone().add(s.lumpD)); s.D.copy(D); return }
     s.D.copy(D)
     if (D.length() > R * 0.5) { // つなぎ直す: ここまでの形を元にして、つかむ点を先へ進める
-      clay.opWarp(s.g0, D, R, false); clay.snapF.set(clay.f); clay.snapC.set(clay.c); s.g0.add(D); clay._wbox = null; s.D.set(0, 0, 0); s.moved += D.length()
+      clay.opWarp(s.g0, D, R, false); clay.settle(s.g0, R); clay.snapF.set(clay.f); clay.snapC.set(clay.c); s.g0.add(D); clay._wbox = null; s.D.set(0, 0, 0); s.moved += D.length()
       if (T === 'tear' && s.moved > R * 1.0) {
         const axis = s.g0.clone().sub(s.gStart).normalize()
         const lump = clay.tearOff(s.g0.clone(), axis, R, s.gStart)

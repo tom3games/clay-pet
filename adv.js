@@ -1,13 +1,13 @@
 // 冒険の試作（60秒の1場面）: お腹がすいた子が川の向こうのりんごを見つける → 泥を掘って粘土をためる → 粘土で橋をかける → 渡れるか見守る
 // 本体（game.js）には触らない。部品は world.js・life.js・rig.js をそのまま使う
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, vnoise } from './clay.js?v=16'
-import { rigClay } from './rig.js?v=16'
-import { Creature, makeEye } from './life.js?v=16'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=16'
-import { World, makeFood, FOOD_S, Pet, PROP, clayGeo, clayMesh, tint } from './world.js?v=16'
-import { makeMouth } from './mouth.js?v=16'
-import * as Store from './store.js?v=16'
+import { Clay, makeClayMaterial, vnoise } from './clay.js?v=18'
+import { rigClay } from './rig.js?v=18'
+import { Creature, makeEye } from './life.js?v=18'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=18'
+import { World, makeFood, FOOD_S, Pet, PROP, clayGeo, clayMesh, tint } from './world.js?v=18'
+import { makeMouth } from './mouth.js?v=18'
+import * as Store from './store.js?v=18'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)

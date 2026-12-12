@@ -404,6 +404,32 @@ export class Clay {
     }
     this.mark(ub); return ub
   }
+  // 引く前(snapF)と同じ量に戻す: 付け根の周りを太らせる/細らせる（押し込み続けると消える・引くと増え続けるのを防ぐ）
+  // 重いので毎コマではなく、つかみ直す時と指を離した時だけ
+  settle(g0, R) { const b = this.box(g0.x, g0.y, g0.z, R * 1.8 + this.h); this.keepVolume(b, g0, R); this.mark(b) }
+  keepVolume(b, g0, R) {
+    const nn = this.n, f = this.f, snap = this.snapF, h = this.h, ids = [], ws = [], R2 = R * R * 3.24
+    const occ = v => v >= h ? 1 : v <= -h ? 0 : 0.5 + v / (2 * h)
+    let want = 0, have = 0
+    for (let k = b.k0; k <= b.k1; k++) { const dz = this.pz(k) - g0.z; for (let j = b.j0; j <= b.j1; j++) { const dy = this.py(j) - g0.y; for (let i = b.i0; i <= b.i1; i++) {
+      const dx = this.px(i) - g0.x, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= R2) continue
+      const id = i + nn * (j + nn * k), a = snap[id], v = f[id]
+      if ((a >= h && v >= h + 0.3) || (a <= -h && v <= -h - 0.3)) continue   // 中まで詰まった所・外の空気は量が変わらない
+      want += occ(a); have += occ(v); const t = Math.sqrt(d2) / R
+      // つかんだ先(真ん中)は動かさず、付け根の周り(t≈1)で太らせる/細らせる
+      ids.push(id); ws.push(t < 1 ? 1 - (1 - t * t) ** 2 : (1 - ((t - 1) / 0.8) ** 2) ** 2)
+    } } }
+    if (Math.abs(have - want) < 0.5) return
+    // 区分的に直線なので、ニュートン法で数回
+    let c = 0
+    for (let it = 0; it < 4; it++) {
+      let sum = 0, der = 0
+      for (let q = 0; q < ids.length; q++) { const v = f[ids[q]] + c * ws[q]; sum += occ(v); if (v > -h && v < h) der += ws[q] / (2 * h) }
+      if (Math.abs(sum - want) < 0.5 || der < 1e-6) break
+      c = Math.max(-0.3, Math.min(0.3, c + (want - sum) / der))
+    }
+    for (let q = 0; q < ids.length; q++) { const id = ids[q]; f[id] = Math.max(-0.7, Math.min(0.7, f[id] + c * ws[q])) }
+  }
 
   // ちぎる: 細くなった首で切り離して、離れた塊を取り出す（取り出した塊はそのまま運べる）
   tearOff(g0, axis, R, gStart) {
