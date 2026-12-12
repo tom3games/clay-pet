@@ -1,12 +1,12 @@
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, makeClayMaterial, L } from './clay.js?v=11'
-import { rigClay, labelComponents } from './rig.js?v=11'
-import { Creature, makeEye, poseEye, seedLife } from './life.js?v=11'
-import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=11'
-import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=11'
-import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=11'
-import * as Store from './store.js?v=11'
-import * as Link from './link.js?v=11'
+import { Clay, makeClayMaterial, L } from './clay.js?v=12'
+import { rigClay, labelComponents } from './rig.js?v=12'
+import { Creature, makeEye, poseEye, seedLife } from './life.js?v=12'
+import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=12'
+import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=12'
+import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=12'
+import * as Store from './store.js?v=12'
+import * as Link from './link.js?v=12'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)
@@ -19,15 +19,18 @@ let muted = (() => { try { return localStorage.getItem('cp_mute') === '1' } catc
 if (!qs.get('shot')) seedLife(Date.now() ^ (Math.random() * 1e9))
 const sfx = (n, o) => { try { Snd.play(n, o) } catch (e) {} }
 // 足音: 足の本数に関係なく1匹につき「とて、とて」の拍で1回。全部の足で鳴らすと重なって多足に聞こえた（2026-12-12 本人）
-// 乾いた足音（step）が主、ぽこ（pok）を時々、粘土のぺちゃ（plop）はたまに。小さい子ほど高く軽く
-let stepAll = 0
+// 音の種類はキャラごとにランダムで1つ（乾いた足音 step・ぽこ pok・粘土のぺちゃ plop。2026-12-12 本人「キャラごとに割り当てて」）
+// 保存した seed から決めるので、同じ子は生まれた時も遊び場でもずっと同じ足音。小さい子ほど高く軽く
+let stepAll = 0, seedNow = 0
+const STEP_KINDS = ['step', 'pok', 'plop']
+const stepKind = s => STEP_KINDS[(Math.imul(s >>> 0, 2654435761) >>> 0) % 3]
 function footstep(c, k, vol) {
   const now = performance.now() / 1000
   if (now - stepAll < 0.08 || now - (c._stepT || 0) < Math.max(0.28, (c.stepDur || 0.3) * 1.2)) return
   c._stepT = now; stepAll = now
-  const size = Math.min(1, Math.max(0, ((c.d && c.d.vol) || 1.5) / 3)), r = Math.random(), v = vol * (0.6 + 0.4 * k)
-  if (r < 0.65) sfx('step', { vol: v, rate: 1.75 - 0.45 * size, jitter: 0.08 })
-  else if (r < 0.88) sfx('pok', { vol: v * 0.55, rate: 1.35 - 0.3 * size, jitter: 0.08 })
+  const size = Math.min(1, Math.max(0, ((c.d && c.d.vol) || 1.5) / 3)), kind = c._stepKind || 'step', v = vol * (0.6 + 0.4 * k)
+  if (kind === 'step') sfx('step', { vol: v, rate: 1.75 - 0.45 * size, jitter: 0.08 })
+  else if (kind === 'pok') sfx('pok', { vol: v * 0.55, rate: 1.35 - 0.3 * size, jitter: 0.08 })
   else sfx('plop', { vol: v * 0.7, rate: 0.95 - 0.2 * size, jitter: 0.1 })
 }
 
@@ -339,8 +342,8 @@ function birth() {
   const out = rigClay(clay, {})
   if (!out.creatures.length) return null
   remember(out.creatures)
-  creatures = out.creatures.map(b => {
-    const c = new Creature(b, makeClayMaterial(), { onEvent: (t, k) => onCreatureEvent(t, k, c) })
+  creatures = out.creatures.map((b, i) => {
+    const c = new Creature(b, makeClayMaterial(), { onEvent: (t, k) => onCreatureEvent(t, k, c) }); c._stepKind = stepKind(seedNow + i * 7919)
     scene.add(c.group)
     const specs = b.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m }))
     c.attachEyes(specs.map(face), specs)
@@ -392,8 +395,8 @@ const nameOf = m => m.call || (m.nm[0] < 0 ? RARE[lang][m.nm[1]] : '') || NAME[l
 // 生まれた時に自動で残す。同じ形のまま動かし直した子は増やさない（声も同じ）
 function remember(built) {
   const body = Store.pack(clay), h = Store.hash(body), old = Store.list().find(m => m.hash === h)
-  if (old) { curId = old.id; voicesNow = old.voices; return }
-  const seed = (Math.random() * 4294967296) >>> 0, taken = allVoices(); voicesNow = []
+  if (old) { curId = old.id; voicesNow = old.voices; seedNow = old.seed; return }
+  const seed = seedNow = (Math.random() * 4294967296) >>> 0, taken = allVoices(); voicesNow = []
   built.forEach((b, i) => { const v = makeVoice((seed + i * 7919) >>> 0, b.data.vol, taken); taken.push(v); voicesNow.push(v) })
   const used = new Set(Store.list().map(m => m.nm.join())); let nm, k = 0; do { nm = Math.random() < 0.03 ? [-1, Math.floor(Math.random() * 2)] : [Math.floor(Math.random() * 14), Math.floor(Math.random() * 10)] } while (used.has(nm.join()) && ++k < 60)
   const m = { hash: h, at: Date.now(), seed, nm, call: '', voices: voicesNow, legs: built[0].data.nLeg, scene: KINDS[seed % 4], img: shoot(built[0].data) }
@@ -457,7 +460,7 @@ function spawn(m, b) {
   const tmp = Store.unpack(b, new Clay(b.n), THREE), out = rigClay(tmp, {})
   return out.creatures.map((q, i) => {
     const c = new Creature(q, makeClayMaterial(), { onEvent: (t, k) => { if (mode !== 'park') return; if (t === 'fall') { P.say('yelp'); sfx('splat', { vol: 0.5, rate: 0.85 }) } else if (t === 'step') footstep(c, k, 0.09) } })
-    scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m })); c.attachEyes(sp.map(face), sp)
+    c._stepKind = stepKind(m.seed + i * 7919); scene.add(c.group); const sp = q.eyes.map(e => ({ p: e.p.clone().addScaledVector(e.n, e.r * 0.25), n: e.n.clone(), r: e.r, m: e.m })); c.attachEyes(sp.map(face), sp)
     const P = new Pet(c, m.voices[i] || m.voices[0], (m.seed + i * 7919) >>> 0, world, cry); P.metaId = m.id; P.heart = n => hearts(P, n); P.fond = loveLv(m) >= 3; return P
   })
 }
