@@ -7,7 +7,7 @@ import { Creature, makeEye } from './life.js?v=18'
 import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=18'
 import { World, makeFood, FOOD_S, Pet, PROP, clayGeo, clayMesh, tint } from './world.js?v=18'
 import { makeMouth } from './mouth.js?v=18'
-import * as Store from './store.js?v=19'
+import * as Store from './store.js?v=20'
 
 const $ = id => document.getElementById(id)
 const qs = new URLSearchParams(location.search)

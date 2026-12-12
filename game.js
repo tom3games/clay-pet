@@ -5,7 +5,7 @@ import { Creature, makeEye, poseEye, seedLife } from './life.js?v=18'
 import { BASES, url as voiceUrl, makeVoice, cry } from './voice.js?v=18'
 import { World, Pet, KINDS, R as PARK_R, makeFood, makeHeart, FOOD_COL, FOOD_S } from './world.js?v=18'
 import { makeMouth, mouthQuat, MOUTHS } from './mouth.js?v=18'
-import * as Store from './store.js?v=19'
+import * as Store from './store.js?v=20'
 import * as Link from './link.js?v=18'
 
 const $ = id => document.getElementById(id)
@@ -108,9 +108,9 @@ const PAL = ['#de9a76', '#f1e6d2', '#e9a9a0', '#a8c3a0', '#8fb4cf', '#e6c15a', '
 let tool = 'pull', erasing = false, sizeIdx = 1, color = [222, 154, 118]
 // ---- 言葉 ----
 const TXT = {
-  ja: { app: 'スマホアプリ製作中！', mvO: 'アプリへ引っ越し', mvI: 'ウェブの子を呼ぶ', mvOT: 'このコードをアプリに入れる', mvIT: 'ウェブで出したコード', mvGo: '呼ぶ', mvOn: '7日間使える', mvW: '準備中', mvN: n => n ? `${n}匹やってきた` : 'もうみんないる', mvE: { none: 'コードが違うか、7日を過ぎた', slow: '少し待ってからもう一度', net: 'つながらなかった', big: '多すぎて送れなかった', empty: 'まだ誰もいない' }, pat: '指でなでてみて', pnt: 'ぬる', pntOk: 'できた', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', rm: '消す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
-  en: { app: 'Phone app in the works!', mvO: 'Move to app', mvI: 'From the web', mvOT: 'Type this code in the app', mvIT: 'Code from the web', mvGo: 'Bring', mvOn: 'Good for 7 days', mvW: 'One moment', mvN: n => n ? `${n} pet${n > 1 ? 's' : ''} moved in` : 'Everyone is already here', mvE: { none: 'Wrong or expired code', slow: 'Wait a little and try again', net: 'No connection', big: 'Too many pets to send', empty: 'No pets yet' }, pat: 'Try petting it', pnt: 'Paint', pntOk: 'Done', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', rm: 'Remove', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
-  ko: { app: '스마트폰 앱 제작 중!', mvO: '앱으로 이사', mvI: '웹에서 데려오기', mvOT: '이 코드를 앱에 입력', mvIT: '웹에서 받은 코드', mvGo: '데려오기', mvOn: '7일 동안 사용 가능', mvW: '잠시만', mvN: n => n ? `${n}마리가 이사 왔어요` : '이미 모두 있어요', mvE: { none: '코드가 다르거나 만료됐어요', slow: '잠시 후 다시 시도', net: '연결되지 않았어요', big: '너무 많아서 보낼 수 없어요', empty: '아직 아무도 없어요' }, pat: '손가락으로 쓰다듬어 보세요', pnt: '칠하기', pntOk: '완료', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', rm: '지우기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
+  ja: { app: 'スマホアプリ製作中！', full: '粘土はこれでいっぱい', mvO: 'アプリへ引っ越し', mvI: 'ウェブの子を呼ぶ', mvOT: 'このコードをアプリに入れる', mvIT: 'ウェブで出したコード', mvGo: '呼ぶ', mvOn: '7日間使える', mvW: '準備中', mvN: n => n ? `${n}匹やってきた` : 'もうみんないる', mvE: { none: 'コードが違うか、7日を過ぎた', slow: '少し待ってからもう一度', net: 'つながらなかった', big: '多すぎて送れなかった', empty: 'まだ誰もいない' }, pat: '指でなでてみて', pnt: 'ぬる', pntOk: 'できた', met: d => `${d}日ぶりに会えた`, love: 'なつき度', s: 'こねた粘土が歩き出す', start: 'こねる', hint: '粘土を指でこねる', go: '命を吹き込む', back: '粘土にもどす', book: '図鑑', x: 'Xでポスト', park: ['草原', '公園', '砂浜', '雪'], bye: n => `${n}とお別れする？`, byeY: 'お別れ', byeN: 'やめる', del: 'お別れ', name: '名前', close: '閉じる', foods: ['りんご', 'おにぎり', '魚', 'ドーナツ'], sub: (l, d) => `${l ? `足${l}本` : '足なし'}・${d.getMonth() + 1}月${d.getDate()}日生まれ`, undo: '元に戻す', rm: '消す', size: '大きさ', snd: '音', title: 'CLAY PET｜粘土ゲーム｜こねた生き物が歩き出す', tools: TOOLS.map(t => t[1]) },
+  en: { app: 'Phone app in the works!', full: 'That is all the clay', mvO: 'Move to app', mvI: 'From the web', mvOT: 'Type this code in the app', mvIT: 'Code from the web', mvGo: 'Bring', mvOn: 'Good for 7 days', mvW: 'One moment', mvN: n => n ? `${n} pet${n > 1 ? 's' : ''} moved in` : 'Everyone is already here', mvE: { none: 'Wrong or expired code', slow: 'Wait a little and try again', net: 'No connection', big: 'Too many pets to send', empty: 'No pets yet' }, pat: 'Try petting it', pnt: 'Paint', pntOk: 'Done', met: d => `Back after ${d} day${d > 1 ? 's' : ''}`, love: 'Love', s: 'Sculpt it. Watch it walk.', start: 'Start', hint: 'Squish the clay', go: 'Bring it to life', back: 'Back to clay', book: 'My pets', x: 'Post on X', park: ['Meadow', 'Park', 'Beach', 'Snow'], bye: n => `Say goodbye to ${n}?`, byeY: 'Goodbye', byeN: 'Keep', del: 'Say goodbye', name: 'Name', close: 'Close', foods: ['Apple', 'Rice ball', 'Fish', 'Donut'], sub: (l, d) => `${l ? `${l} leg${l > 1 ? 's' : ''}` : 'no legs'}, born ${d.toLocaleDateString('en', { month: 'short', day: 'numeric' })}`, undo: 'Undo', rm: 'Remove', size: 'Size', snd: 'Sound', title: 'CLAY PET | Clay game online: sculpt it and watch it walk', tools: ['Pull', 'Push', 'Rub', 'Puff', 'Add', 'Tear', 'Cut', 'Color', 'Eye', 'Mouth'] },
+  ko: { app: '스마트폰 앱 제작 중!', full: '찰흙이 가득 찼어요', mvO: '앱으로 이사', mvI: '웹에서 데려오기', mvOT: '이 코드를 앱에 입력', mvIT: '웹에서 받은 코드', mvGo: '데려오기', mvOn: '7일 동안 사용 가능', mvW: '잠시만', mvN: n => n ? `${n}마리가 이사 왔어요` : '이미 모두 있어요', mvE: { none: '코드가 다르거나 만료됐어요', slow: '잠시 후 다시 시도', net: '연결되지 않았어요', big: '너무 많아서 보낼 수 없어요', empty: '아직 아무도 없어요' }, pat: '손가락으로 쓰다듬어 보세요', pnt: '칠하기', pntOk: '완료', met: d => `${d}일 만에 만났어`, love: '친밀도', s: '찰흙을 빚으면 걷기 시작한다', start: '빚기', hint: '손가락으로 찰흙을 빚어 보세요', go: '생명 불어넣기', back: '찰흙으로', book: '도감', x: 'X에 올리기', park: ['초원', '공원', '바닷가', '눈밭'], bye: n => `${n}, 이제 보내 줄까?`, byeY: '보내 주기', byeN: '취소', del: '보내 주기', name: '이름', close: '닫기', foods: ['사과', '주먹밥', '생선', '도넛'], sub: (l, d) => `${l ? `다리 ${l}개` : '다리 없음'} · ${d.getMonth() + 1}월 ${d.getDate()}일생`, undo: '되돌리기', rm: '지우기', size: '크기', snd: '소리', title: 'CLAY PET | 찰흙 게임 | 빚은 생물이 걷기 시작한다', tools: ['당겨', '눌러', '문질', '부풀', '붙여', '떼기', '잘라', '색', '눈', '입'] },
 }
 let lang = (() => { const u = qs.get('lang'); if (TXT[u]) return u; try { return localStorage.getItem('cp_lang') } catch (e) { return null } })() || ((navigator.language || 'ja').toLowerCase().replace(/^(ja|ko).*/, '$1')); if (!TXT[lang]) lang = 'en'
 
@@ -192,6 +192,15 @@ function brushR() { return TOOLS.find(t => t[0] === tool)[2][sizeIdx] }
 const planeHit = (r, p0, nrm, out) => { const den = r.direction.dot(nrm); if (Math.abs(den) < 1e-5) return null; const t = p0.clone().sub(r.origin).dot(nrm) / den; return t > 0 ? out.copy(r.origin).addScaledVector(r.direction, t) : null }
 function cancelStroke() { if (stroke) { endStroke(true) } $('cutline').setAttribute('visibility', 'hidden'); ring.visible = false }
 let lastSq = 0
+// 粘土の量の上限（最初の丸の約3倍）。作業台いっぱいに詰めると重くなり、生まれる時に数秒止まったため
+const VOL_MAX = 8
+let volNow = 0, volT = -1e9, fullT = 0, fullTimer = 0
+function clayFull() { const t = performance.now(); if (t - volT > 120) { volNow = clay.volume(); volT = t } return volNow >= VOL_MAX }
+function showFull() {
+  const h = $('hint'), t = performance.now(); h.textContent = TXT[lang].full; h.style.opacity = 1
+  clearTimeout(fullTimer); fullTimer = setTimeout(() => { h.style.opacity = 0 }, 1400)
+  if (t - fullT > 700) { fullT = t; sfx('slump', { vol: 0.35, rate: 1.4 }) }
+}
 
 canvas.addEventListener('contextmenu', e => e.preventDefault())
 canvas.addEventListener('pointerdown', e => {
@@ -326,6 +335,7 @@ function applyStroke(dt) {
     const r0 = R, start = s.p0.clone().addScaledVector(s.n0, -r0 * 0.15)
     const tip = s.p0.clone().addScaledVector(s.n0, r0 * 0.75).add(D)
     s.moved = D.length()
+    if (clayFull()) { showFull(); return }
     clay.opAdd(start.x, start.y, start.z, tip.x, tip.y, tip.z, r0, r0 * (D.length() > r0 * 0.6 ? 0.68 : 1), 0.11, color)
     return
   }
@@ -333,6 +343,7 @@ function applyStroke(dt) {
   showRing(hit.p, hit.n, R)
   const moved = s.last ? hit.p.distanceTo(s.last) : 99
   if (T === 'push') { if (moved > R * 0.2 || s.first) { clay.opPush(hit.p, hit.n, R); s.last = hit.p.clone(); const now = performance.now(); if (now - lastSq > 200) { lastSq = now; sfx(s.first ? 'plop' : 'sq', { vol: s.first ? 0.55 : 0.2, rate: 0.9 }) } } }
+  else if (T === 'inflate' && clayFull()) showFull()
   else if (T === 'inflate') { clay.opInflate(hit.p, hit.n, R, 0.045 + 0.02 * dt * 60); const now = performance.now(); if (now - lastSq > 260) { lastSq = now; sfx('sq', { vol: 0.2, rate: 0.7 }) } }
   else if (T === 'smooth') { clay.opSmooth(hit.p, R, 0.55); const now = performance.now(); if (moved > R * 0.3 && now - lastSq > 240) { lastSq = now; s.last = hit.p.clone(); sfx('sq', { vol: 0.14, rate: 1.4 }) } }
   else if (T === 'paint') { if (moved > R * 0.15 || s.first) { clay.opPaint(hit.p, R, color); s.last = hit.p.clone() } }
@@ -794,7 +805,7 @@ function simulate(sec, dt = 1 / 60) {
   })
   return creatures.map((c, k) => ({ metrics: { ...c.metrics }, state: c.state, falls: c.falls, mode: c.d.mode, legs: c.d.nLeg, counts: c.d.counts, branches: c.d.branchesFound, chains: c.d.chainsTotal, trk: tr[k], pos: [c.rootPos.x, c.rootPos.y, c.rootPos.z].map(v => +v.toFixed(3)), corr: +(c.corr || 0).toFixed(3), fwd: c.d.how }))
 }
-window.cp = { FL: FLOOR, petAt, get rub() { return rub },
+window.cp = { FL: FLOOR, VOL_MAX, get volNow() { return clay.volume() }, petAt, get rub() { return rub },
   Store, openBook, openPark, closePark, get world() { return world }, get pets() { return parkPets }, get voices() { return voicesNow }, cry, tap, stepPark, makeVoice,
   clay, THREE, scene, camera, renderer, cam, build, birth, back, simulate, resetClay, frameStats, get fps() { return fps }, get frameMs() { return frameMs },
   mouth: (i, v) => mouthOf(parkPets[i], v), newFood, get treat() { return world && world.treat },
