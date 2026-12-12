@@ -1,8 +1,8 @@
 // 図鑑の遊び場: 草原・公園・砂浜・雪。置いてある物もペットと同じ粘土の作り方（Clay）で作る
 import * as THREE from './vendor/three.module.min.js'
-import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=15'
-import { rng } from './voice.js?v=15'
-import { installPlay } from './play.js?v=15'
+import { Clay, surfaceNets, makeClayMaterial, vnoise } from './clay.js?v=16'
+import { rng } from './voice.js?v=16'
+import { installPlay } from './play.js?v=16'
 
 export const KINDS = ['meadow', 'park', 'beach', 'snow']
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -236,3 +236,4 @@ export class Pet {
   *smash() { const c = this.w.castle; if (!(yield* this.go(() => c, this.reach + 0.5, 14, 1.3))) return; this.hop(3); yield* this.wait(0.35); this.c.ctl = { goal: c, near: 0.2 }; yield* this.wait(0.3); if (c.hit <= 0) this.w.hooks.sfx('splat', { vol: 0.6, rate: 0.9 }); c.hit = 14; this.say('happy'); yield* this.wait(1.6) }
 }
 installPlay({ World, Pet, PROP, clayGeo, mesh, tint, M, ball, ringOf, R })
+export { PROP, clayGeo, mesh as clayMesh, tint, M as clayMat }

@@ -65,6 +65,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .bottomcol{position:absolute;left:0;right:0;bottom:calc(var(--bot) + 22px);display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
 .bottomcol>*{pointer-events:auto}
 #bStart{min-width:210px;height:56px;padding:0 30px;border-radius:28px 30px 26px 31px/30px 27px 31px 28px;background:var(--ink);color:#fff8ee;font-size:18px;font-weight:600;letter-spacing:.1em;box-shadow:0 6px 18px rgba(60,40,25,.32);transition:transform .12s}
+.appsoon{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 9vh + min(15vw,104px) + min(4.2vw,19px) + 30px);transform:translateX(-50%) rotate(-2deg);margin:0;display:flex;align-items:center;gap:6px;padding:7px 15px 7px 11px;border-radius:18px 20px 17px 21px/19px 17px 20px 18px;background:var(--clay);color:#fff;font-size:14px;font-weight:700;letter-spacing:.04em;white-space:nowrap;box-shadow:0 4px 12px rgba(120,60,30,.25);pointer-events:none}
+@media (max-height:700px){.appsoon{top:calc(env(safe-area-inset-top) + 9vh + min(15vw,104px) + min(4.2vw,19px) + 22px);padding:5px 12px 5px 9px;font-size:12.5px}.appsoon svg{width:15px;height:15px}}
+.appsoon svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round}
 #bStart:active{transform:scale(.96)}
 #tmSupport,#tmSupport span,#tmHome{color:var(--ink)!important;text-shadow:none!important}
 #tmSupport{background:rgba(255,252,246,.9)!important}
@@ -126,7 +129,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <body>
 <canvas id="gl"></canvas>
 <svg id="cutsvg"><line id="cutline" x1="0" y1="0" x2="0" y2="0" stroke="#3b3029" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round" visibility="hidden"/></svg>
-<section id="vTitle" class="view"><div class="ttop"><button id="bLang" class="round" type="button" aria-haspopup="true" aria-expanded="false"></button></div><div id="langMenu" role="menu" hidden><button role="menuitemradio" data-l="ja">日本語</button><button role="menuitemradio" data-l="en">English</button><button role="menuitemradio" data-l="ko">한국어</button></div><h1>CLAY PET<small id="tS"></small></h1><div class="bottomcol"><button id="bStart" type="button"></button><button id="bBook0" type="button" hidden></button></div></section>
+<section id="vTitle" class="view"><div class="ttop"><button id="bLang" class="round" type="button" aria-haspopup="true" aria-expanded="false"></button></div><div id="langMenu" role="menu" hidden><button role="menuitemradio" data-l="ja">日本語</button><button role="menuitemradio" data-l="en">English</button><button role="menuitemradio" data-l="ko">한국어</button></div><h1>CLAY PET<small id="tS"></small></h1><p id="tApp" class="appsoon" hidden><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18.5h2"/></svg><span></span></p><div class="bottomcol"><button id="bStart" type="button"></button><button id="bBook0" type="button" hidden></button></div></section>
 <div id="ui" hidden>
   <div id="top">
     <button id="bUndo" class="round" aria-label="元に戻す" disabled></button>
@@ -151,9 +154,9 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 <section id="vBye" class="view" hidden><div><p id="byeT"></p><button id="byeY"></button><button id="byeN"></button></div></section>
 <section id="vMove" class="view" hidden><div><button id="mvX" class="round"></button><p id="mvT"></p><output id="mvOut"></output><input id="mvIn" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" enterkeyhint="go"><button id="mvGo" type="button"></button><small id="mvMsg" role="status"></small></div></section>
 <div id="load"><b></b><span>CLAY PET</span></div>
-<script src="support.js?v=15" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
-<script src="sfx.js?v=15"></script>
-<script type="module" src="game.js?v=15"></script>
+<script src="support.js?v=16" data-ja="粘土" data-en="some clay" data-ko="찰흙"></script>
+<script src="sfx.js?v=16"></script>
+<script type="module" src="game.js?v=16"></script>
 <script>addEventListener('error',e=>{const d=document.getElementById('boot-err')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'boot-err'}));d.textContent+=String(e.message)+'\n'})</script>
 </body>
 </html>
