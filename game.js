@@ -116,7 +116,7 @@ let lang = (() => { const u = qs.get('lang'); if (TXT[u]) return u; try { return
 
 function applyLang() {
   const T = TXT[lang]; document.documentElement.lang = lang; document.title = T.title
-  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bAgain', 'back'], ['bBook', 'book'], ['bX', 'x'], ['bBook0', 'book'], ['bkT', 'book'], ['bkMove', window.ClayApp ? 'mvI' : 'mvO'], ['byeY', 'byeY'], ['byeN', 'byeN']]) $(id).textContent = T[k]
+  for (const [id, k] of [['tS', 's'], ['bStart', 'start'], ['hint', 'hint'], ['go', 'go'], ['bBook', 'book'], ['bX', 'x'], ['bBook0', 'book'], ['bkT', 'book'], ['bkMove', window.ClayApp ? 'mvI' : 'mvO'], ['byeY', 'byeY'], ['byeN', 'byeN']]) $(id).textContent = T[k]
   $('bRm').innerHTML = `${svgi('erase')}<span>${T.rm}</span>`
   $('tApp').querySelector('span').textContent = T.app; $('tApp').hidden = !!window.ClayApp   // アプリ版では出さない
   for (const [id, k] of [['bUndo', 'undo'], ['bSize', 'size'], ['bSnd', 'snd'], ['bShelf', 'book'], ['pkBack', 'book'], ['pkSnd', 'snd'], ['pkDel', 'del'], ['pkName', 'name'], ['bkX', 'close'], ['mvX', 'close']]) $(id).setAttribute('aria-label', T[k])
@@ -373,7 +373,6 @@ $('bX').onclick = () => {
   const text = lang === 'ko' ? `찰흙을 빚어 “${n}” 완성! ${l ? `다리 ${l}개로` : '다리도 없는데'} 움직이기 시작했다\n#粘土生物遊戯` : lang === 'ja' ? `粘土をこねて「${n}」を作ったら、${l ? `足${l}本で` : '足がないのに'}動き出した\n#粘土生物遊戯` : `I sculpted a clay pet called ${n} and it came to life${l ? ` on ${l} leg${l > 1 ? 's' : ''}` : ' with no legs'}\n#粘土生物遊戯`
   window.open('https://x.com/intent/post?text=' + encodeURIComponent(text) + '&url=' + encodeURIComponent('https://tom3games.com/play/clay-pet/'), '_blank', 'noopener')
 }
-$('bAgain').onclick = () => { Snd.init(); back() }
 function onCreatureEvent(type, k, c) {
   if (mode === 'birth' && c) { if (type === 'alive') say(c, 'happy'); else if (type === 'fall') say(c, 'yelp') }
   if (type === 'step') { if (c) footstep(c, k, 0.2) }
@@ -432,7 +431,7 @@ async function openBook() {
   await Promise.race([saving, new Promise(r => setTimeout(r, 1500))])
   mode = 'book'; drawShelf(); $('vBook').hidden = false; $('shelf').scrollTop = 0
 }
-function closeBook() { $('vBook').hidden = true; mode = bookFrom; frameTitle(); bookButtons() }
+function closeBook() { $('vBook').hidden = true; mode = bookFrom; if (mode === 'birth') { back(); resetClay() } frameTitle(); bookButtons() }   // 生まれた後に図鑑を閉じたら、新しい粘土から
 $('bBook0').onclick = $('bShelf').onclick = $('bBook').onclick = openBook
 $('bkX').onclick = closeBook
 // ---- 引っ越し: ウェブはコードを出す（アプリ公開までは ?move=1 の時だけ）、アプリはコードで呼ぶ ----
